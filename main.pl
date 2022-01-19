@@ -25,7 +25,7 @@ my $OPS = [
 
 	{ name => "BCF", mask => 0xF00, value => 0x400 },
 
-	{ name => "GOTO", mask => 0xE00, value => 0xA00 },
+	{ name => "GOTO", mask => 0xE00, value => 0xA00, wr => sub { my $op = shift; print "$op"} },
 
 ];
 
@@ -134,6 +134,9 @@ while (<$fh>)
 				foreach (@{$OPS}) {
 					if ( ($cmd&$_->{mask}) == $_->{value} ) {
 						printf(" - %s", $_->{name});
+						if ( defined($_->{wr} ) ) {
+							&{$_->{wr}}($op);
+						}
 						last;
 					}
 				}
