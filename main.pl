@@ -23,9 +23,20 @@ my $OPS = [
 
 	{ name => "NOP", mask => 0xFFF, value => 0x000 },
 
-	{ name => "BCF", mask => 0xF00, value => 0x400 },
+	{ name => "BCF", mask => 0xF00, value => 0x400,
+	       	wr => sub { my $cmd = shift;
+			my $bits = ($cmd&0x0E0)>>5;
+			my $addr = ($cmd&0x01F);
+			printf(" reg %s bits %s",colored($addr, 'green'), colored(sprintf("%03s", $bits), 'blue'));
+		}
+	},
 
-	{ name => "GOTO", mask => 0xE00, value => 0xA00, wr => sub { my $op = shift; print "$op"} },
+	{ name => "GOTO", mask => 0xE00, value => 0xA00,
+		wr => sub { my $cmd = shift;
+			my $value = $cmd&(~0xE00);
+			printf(" addr %s",colored($value, 'green'));
+		}
+	},
 
 ];
 
@@ -135,7 +146,7 @@ while (<$fh>)
 					if ( ($cmd&$_->{mask}) == $_->{value} ) {
 						printf(" - %s", $_->{name});
 						if ( defined($_->{wr} ) ) {
-							&{$_->{wr}}($op);
+							&{$_->{wr}}($cmd);
 						}
 						last;
 					}
