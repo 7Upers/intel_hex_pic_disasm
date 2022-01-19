@@ -10,10 +10,23 @@ use Term::ANSIColor;
 use Data::Dumper;
 
 my $OPS = [
+	{ name => "ADDWF", mask => 0xFCF, value => 0x1C0 },
+	{ name => "ANDWF", mask => 0xFCF, value => 0x140 },
+	{ name => "CLRF", mask => 0xFE0, value => 0x060 },
+	{ name => "CLRW", mask => 0xFFF, value => 0x040 },
+	{ name => "COMF", mask => 0xFC0, value => 0x240 },
+	{ name => "DECF", mask => 0xFC0, value => 0x0C0 },
+	{ name => "DECFSZ", mask => 0xFC0, value => 0x2C0 },
+	{ name => "INCF", mask => 0xFC0, value => 0x280 },
+	{ name => "INCFSZ", mask => 0xFC0, value => 0x3C0 },
+	{ name => "IORWF", mask => 0xFC0, value => 0x100 },
+
 	{ name => "NOP", mask => 0xFFF, value => 0x000 },
+
 	{ name => "BCF", mask => 0xF00, value => 0x400 },
+
 	{ name => "GOTO", mask => 0xE00, value => 0xA00 },
-	{ name => "CLRF", mask => 0xFE0, value => 0x060 }
+
 ];
 
 if ( ! defined($ARGV[0]) ) {
