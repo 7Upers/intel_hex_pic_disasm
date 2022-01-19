@@ -5,17 +5,36 @@ use warnings;
 
 use Term::ANSIColor;
 
-my $row = {
-	id => 3,
-	name => 'test',
-	enabled => 1
-};
+if ( ! defined($ARGV[0]) ) {
+	print "usage: $0 <intel dump.hex>\n";
+	exit 1;
+}
 
-print sprintf("%-10s %-32s %-10s\n",
-  $row->{id},
-  $row->{name},
-  ($row->{enabled} ? colored(sprintf("%-10s", 'Enabled'), 'GREEN') : 'Disabled'),
-);
+open (my $fh, "<:encoding(UTF8)", $ARGV[0]) or die 'file '.$ARGV[0].' can not open: '.$!;
+my $line = 1;
+while (<$fh>)
+{
+	if ( /^:00000001FF/ ) {
+		printf("%s\n", colored($_, 'red'));
+		last;
+	}
 
+	if ( /^:(\w{2})(\w{4})(\w{2})(\w+)(\w{2})$/ ) {
+		my ($LL, $AAAA, $TT, $DD, $CC) = ($1, $2, $3, $4, $5);
+		printf(":%s%s%s%s%s\n",
+			colored($LL, 'bright_white on_blue'),
+			colored($AAAA, 'red'),
+			colored($TT, 'bright_white on_green'),
+			colored($DD, 'bright_white on_blue'),
+			colored($CC, 'bright_white on_red'),
+		);
+	}
+	else {
+		printf("line %d has error\n", $line);
+		exit 2;
+	}
+	$line++;
+}
+close($fh);
 
 exit 0;
