@@ -3,6 +3,8 @@
 use strict;
 use warnings;
 
+my $debug = 1;
+
 use Term::ANSIColor;
 
 if ( ! defined($ARGV[0]) ) {
@@ -21,13 +23,26 @@ while (<$fh>)
 
 	if ( /^:(\w{2})(\w{4})(\w{2})(\w+)(\w{2})$/ ) {
 		my ($LL, $AAAA, $TT, $DD, $CC) = ($1, $2, $3, $4, $5);
-		printf(":%s%s%s%s%s\n",
+		printf(":%s%s%s%s%s",
 			colored($LL, 'bright_white on_blue'),
 			colored($AAAA, 'red'),
 			colored($TT, 'bright_white on_green'),
 			colored($DD, 'bright_white on_blue'),
 			colored($CC, 'bright_white on_red'),
 		);
+
+		#checking
+		
+		if ( hex($LL) != (length($DD)/2) ) {
+			printf(colored('- length incorrect', 'bright_white on_red'));
+		}
+		else {
+			if ( $debug ) {
+				printf(colored('- length correct', 'bright_green'));
+			}
+		}
+
+		printf("\n");
 	}
 	else {
 		printf("line %d has error\n", $line);
