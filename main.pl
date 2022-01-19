@@ -8,8 +8,23 @@ my $debug = 1;
 use Term::ANSIColor;
 
 if ( ! defined($ARGV[0]) ) {
-	print "usage: $0 <intel dump.hex> [data spliter by half byte]\n";
+	print "usage: $0 <intel dump.hex> [data spliter by byte]\n";
 	exit 1;
+}
+
+sub swap_bytes {
+	my $data = shift;
+
+	my $i = 0;
+	my $tmp = '';
+	while ($i < $#{$data}) {
+		$tmp = $$data[$i];
+		$$data[$i] = $$data[$i+1];
+		$$data[$i+1] = $tmp;
+		$i += 2;
+	}
+
+	return 1;
 }
 
 sub get_data_split {
@@ -18,12 +33,18 @@ sub get_data_split {
 	my $result = '';
 
 	if (( defined($s) )&&( $s =~ /^\d+$/ )&&( $s != 0 )) {
-		foreach (unpack("(A$s)*", $data)) {
-			if ( $result ) {
+		my @data_bytes = unpack("(A2)*", $data);
+
+		swap_bytes(\@data_bytes);
+
+		my $dc = 0; #data counter
+		foreach (@data_bytes) {
+			if (( $result )&&( $dc%$s == 0 )) {
 				#has yet data - split it
 				$result .= ' ';
 			}
 			$result .= colored($_, 'bright_white on_blue');
+			$dc++;
 		}
 		return $result;
 	}
