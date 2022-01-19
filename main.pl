@@ -8,17 +8,28 @@ my $debug = 1;
 use Term::ANSIColor;
 
 if ( ! defined($ARGV[0]) ) {
-	print "usage: $0 <intel dump.hex>\n";
+	print "usage: $0 <intel dump.hex> [data spliter by half byte]\n";
 	exit 1;
 }
 
-sub get_summ {
-	my $str = shift;
-	my $summ = 0;
+sub get_data_split {
+	my $data = shift;
+	my $s = $ARGV[1]; #split count
+	my $result = '';
 
-	my @arr = split
-
-	return $summ;
+	if (( defined($s) )&&( $s =~ /^\d+$/ )&&( $s != 0 )) {
+		foreach (unpack("(A$s)*", $data)) {
+			if ( $result ) {
+				#has yet data - split it
+				$result .= ' ';
+			}
+			$result .= colored($_, 'bright_white on_blue');
+		}
+		return $result;
+	}
+	else {
+		return colored($data, 'bright_white on_blue');
+	}
 }
 
 open (my $fh, "<:encoding(UTF8)", $ARGV[0]) or die 'file '.$ARGV[0].' can not open: '.$!;
@@ -40,19 +51,18 @@ while (<$fh>)
 			#colored($LL, 'bright_white on_blue'),
 			colored($AAAA, 'red'),
 			colored($TT, 'bright_white on_green'),
-			colored($DD, 'bright_white on_blue'),
+			get_data_split($DD),
 			#colored($CC, 'bright_white on_red'),
 		);
 
 		#checking
 		
 		if ( hex($LL) != (length($DD)/2) ) {
-			printf(colored('- length incorrect', 'bright_white on_red'));
+			printf(colored(" $LL - length incorrect", 'bright_white on_red'));
 		}
 
 		if ( unpack( "%8C*", $bin ) != 0 ) {
-			printf("==>".unpack( "%8C*", $bin )."===<");
-			printf(colored(" $CC- check summ error", 'bright_white on_red'));
+			printf(colored(" $CC - check summ error", 'bright_white on_red'));
 		}
 
 		printf("\n");
