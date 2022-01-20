@@ -16,7 +16,7 @@ my $colorise = 1;
 my $count_op_bytes = 2;
 
 my %opts;
-getopts('cdh', \%opts);
+getopts('cdnh', \%opts);
 
 if (( defined($opts{h}) )||(! defined($ARGV[0])))
 {
@@ -25,6 +25,7 @@ if (( defined($opts{h}) )||(! defined($ARGV[0])))
 		-h		Print this usage information.
 		-c		Disable colorise.
 		-d		Enable disasm.
+		-n		Do not show NOPs
 HELP
 	exit 0;
 }
@@ -141,29 +142,37 @@ while (<$fh>)
 			if ( defined($opts{d}) )
 			{
 				#dump
-				my $addr = hex($AAAA);
 				my $bytes_h = get_bytes($DD);
 				swap_bytes($bytes_h);
+
 				my $dc = 1; #data counter
 				my $op;
 				foreach (@{$bytes_h}) {
 					if (( defined($op) )&&( $dc%$count_op_bytes == 0 )) {
 						$op .= $_;
-						printf("%08X\t%s", ($addr + $dc - 2), cc($op, 'bright_white on_blue'));
-						my $cmd = hex($op);
 
-						#detect op code
-						foreach (@{scalar(PIC16F57::OPS)}) {
-							if ( ($cmd&$_->{mask}) == $_->{value} ) {
-								printf(" %s ", cc(sprintf("%6s", $_->{name}), 'green'));
+						if (( defined($opts{n}) )&&( hex($op) == 0x00 )) {
+							#do not show NOP
+						}
+						else {
+							printf("%08X\t%s", ($addr + $dc - 2), cc($op, 'bright_white on_blue'));
+							my $cmd = hex($op);
 
-								&{$_->{wr}}($cmd) if ( defined($_->{wr} ) );
+							#detect op code
+							foreach (@{scalar(PIC16F57::OPS)}) {
+								if ( ($cmd&$_->{mask}) == $_->{value} ) {
 
-								last;
+									printf(" %s ", cc(sprintf("%6s", $_->{name}), 'green'));
+
+									&{$_->{wr}}($cmd) if ( defined($_->{wr} ) );
+
+									last;
+								}
 							}
+
+							printf("\n");
 						}
 
-						printf("\n");
 						$op = '';
 					}
 					else {
