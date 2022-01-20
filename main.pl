@@ -95,72 +95,97 @@ sub get_data_split {
 
 open (my $fh, "<:encoding(UTF8)", $ARGV[0]) or die 'file '.$ARGV[0].' can not open: '.$!;
 my $line = 1;
+my $addr_offset = 0;
+my $next_addr = 0;
 while (<$fh>)
 {
-	if ( /^:00000001FF/ ) {
-		#printf("%s\n", cc($_, 'red'));
-		last;
-	}
-
 	chomp; #drop last carrige return
 
 	my $bin = pack( 'H*', substr( $_, 1 ) );
 
-	if ( /^:(\w{2})(\w{4})(\w{2})(\w+)(\w{2})$/ ) {
+	if ( /^:(\w{2})(\w{4})(\w{2})(\w*)(\w{2})$/ ) {
 		my ($LL, $AAAA, $TT, $DD, $CC) = ($1, $2, $3, $4, $5);
-		printf("%s %s %s",
-			#cc($LL, 'bright_white on_blue'),
-			cc($AAAA, 'red'),
-			cc($TT, 'bright_white on_green'),
-			get_data_split($DD),
-			#cc($CC, 'bright_white on_red'),
-		);
 
-		#checking
+		my $length = hex($LL);
+		my $type = hex($TT);
+		my $addr = $addr_offset||(hex($AAAA)&0xFFFF);
 
-		if ( hex($LL) != (length($DD)/2) ) {
-			printf(cc(" $LL - length incorrect", 'bright_white on_red'));
+		if ( $addr > $next_addr ) {
+			#separator
+			printf("...\n");
 		}
+		$next_addr = $addr + $length;
 
-		if ( unpack( "%8C*", $bin ) != 0 ) {
-			printf(cc(" $CC - check summ error", 'bright_white on_red'));
-		}
+		if ( $type == 0 ) {
+			unless ( defined($opts{d}) )
+			{
+				printf("%s %s\n",
+					#cc($LL, 'bright_white on_blue'),
+					cc(sprintf("%08X", $addr), 'red'),
+					#cc($TT, 'bright_white on_green'),
+					get_data_split($DD),
+					#cc($CC, 'bright_white on_red'),
+				);
 
-		printf("\n");
-
-		if ( defined($opts{d}) )
-		{
-			#dump
-			my $addr = hex($AAAA);
-			my $bytes_h = get_bytes($DD);
-			swap_bytes($bytes_h);
-			my $dc = 1; #data counter
-			my $op;
-			foreach (@{$bytes_h}) {
-				if (( defined($op) )&&( $dc%$count_op_bytes == 0 )) {
-					$op .= $_;
-					printf("%04X\t%s", ($addr + $dc - 2), cc($op, 'bright_white on_blue'));
-					my $cmd = hex($op);
-
-					#detect op code
-					foreach (@{scalar(PIC16F57::OPS)}) {
-						if ( ($cmd&$_->{mask}) == $_->{value} ) {
-							printf(" %s ", cc(sprintf("%6s", $_->{name}), 'bright_white on_green'));
-
-							&{$_->{wr}}($cmd) if ( defined($_->{wr} ) );
-
-							last;
-						}
-					}
-
-					printf("\n");
-					$op = '';
+				#checking
+				if ( hex($LL) != (length($DD)/2) ) {
+					printf(cc("\t$LL - length incorrect\n", 'bright_white on_red'));
 				}
-				else {
-					$op .= $_;
+
+				if ( unpack( "%8C*", $bin ) != 0 ) {
+					printf(cc("\t$CC - check summ error\n", 'bright_white on_red'));
 				}
-				$dc++;
 			}
+
+
+			if ( defined($opts{d}) )
+			{
+				#dump
+				my $addr = hex($AAAA);
+				my $bytes_h = get_bytes($DD);
+				swap_bytes($bytes_h);
+				my $dc = 1; #data counter
+				my $op;
+				foreach (@{$bytes_h}) {
+					if (( defined($op) )&&( $dc%$count_op_bytes == 0 )) {
+						$op .= $_;
+						printf("%08X\t%s", ($addr + $dc - 2), cc($op, 'bright_white on_blue'));
+						my $cmd = hex($op);
+
+						#detect op code
+						foreach (@{scalar(PIC16F57::OPS)}) {
+							if ( ($cmd&$_->{mask}) == $_->{value} ) {
+								printf(" %s ", cc(sprintf("%6s", $_->{name}), 'green'));
+
+								&{$_->{wr}}($cmd) if ( defined($_->{wr} ) );
+
+								last;
+							}
+						}
+
+						printf("\n");
+						$op = '';
+					}
+					else {
+						$op .= $_;
+					}
+					$dc++;
+				}
+			}
+		}
+		elsif ( $type == 0x01 ) {
+			#end of file
+			last;
+		}
+		elsif ( $type == 0x02 ) {
+			#address segment
+
+		}
+		elsif ( $type == 0x03 ) {
+		}
+		elsif ( $type == 0x04 ) {
+			#record extendet address
+			$addr_offset = hex($DD)<<16;
 		}
 	}
 	else {
