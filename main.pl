@@ -61,16 +61,10 @@ my $OPS = [
 	{ name => "XORWF", mask => 0xFC0, value => 0x180 },
 
 	#bit-oriented operation
-	{ name => "BCF", mask => 0xF00, value => 0x400,
-		wr => sub { my $cmd = shift;
-			my $bits = ($cmd&0x0E0)>>5;
-			my $reg = ($cmd&0x01F);
-			printf(" reg %s (%s) bits %s",cc(sprintf("0x%02X",$reg), 'yellow'), get_reg($reg), cc(sprintf("%1d", $bits), 'blue'));
-		}
-	},
-	{ name => "BSF", mask => 0xF00, value => 0x500 },
-	{ name => "BTFSC", mask => 0xF00, value => 0x600 },
-	{ name => "BTFSS", mask => 0xF00, value => 0x700 },
+	{ name => "BCF", mask => 0xF00, value => 0x400, wr => \&bits_operations },
+	{ name => "BSF", mask => 0xF00, value => 0x500, wr => \&bits_operations },
+	{ name => "BTFSC", mask => 0xF00, value => 0x600, wr => \&bits_operations },
+	{ name => "BTFSS", mask => 0xF00, value => 0x700, wr => \&bits_operations },
 
 	#literal and control operations
 	{ name => "ANDLW", mask => 0xF00, value => 0xE00 },
@@ -109,6 +103,13 @@ if ( ! defined($ARGV[0]) ) {
 my $s = 0; #split count
 if (( defined($ARGV[1]) )&&( $ARGV[1] =~ /^\d+$/ )) {
 	$s = $ARGV[1];
+}
+
+sub bits_operations {
+	my $cmd = shift;
+	my $bits = ($cmd&0x0E0)>>5;
+	my $reg = ($cmd&0x01F);
+	printf(" reg %s (%s) bits %s",cc(sprintf("0x%02X",$reg), 'yellow'), get_reg($reg), cc(sprintf("%1d", $bits), 'blue'));
 }
 
 sub get_reg {
