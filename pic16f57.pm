@@ -19,7 +19,7 @@ my $REG = {
 	0x07 => 'PORTC',
 };
 
-my $OPS = [
+use constant OPS => [
 	{ name => "ADDWF", mask => 0xFCF, value => 0x1C0 },
 	{ name => "ANDWF", mask => 0xFCF, value => 0x140 },
 	{ name => "CLRF", mask => 0xFE0, value => 0x060,
