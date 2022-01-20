@@ -3,6 +3,8 @@ package pic16f57;
 use strict;
 use warnings;
 
+use Term::ANSIColor;
+
 my $colorise = 1;
 my $count_op_bytes = 2;
 
