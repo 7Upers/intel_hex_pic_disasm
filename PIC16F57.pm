@@ -5,7 +5,10 @@ use warnings;
 
 use Term::ANSIColor;
 
-my $colorise = 1;
+use vars qw(@ISA $VERSION $colorise);
+
+use constant VERSION => '1.0';
+our $colorise = 1;
 my $count_op_bytes = 2;
 
 my $REG = {
@@ -56,8 +59,8 @@ use constant OPS => [
 	{ name => "CLRWDT", mask => 0xFFF, value => 0x004 },
 	{ name => "GOTO", mask => 0xE00, value => 0xA00,
 		wr => sub { my $cmd = shift;
-			my $offset = $cmd&0x1FF;
-			printf(" offset %s",cc(sprintf("0x%03X",$offset), 'green'));
+			my $address = ($cmd&0x1FF)*$count_op_bytes;
+			printf(" offset %s",cc(sprintf("0x%04X",$address), 'green'));
 		}
 	},
 	{ name => "IORLW", mask => 0xF00, value => 0xD00 },

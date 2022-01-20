@@ -139,7 +139,7 @@ while (<$fh>)
 			foreach (@{$bytes_h}) {
 				if (( defined($op) )&&( $dc%$count_op_bytes == 0 )) {
 					$op .= $_;
-					printf("%04X\t%s", ($addr + $dc/2 - 1), cc($op, 'bright_white on_blue'));
+					printf("%04X\t%s", ($addr + $dc - 2), cc($op, 'bright_white on_blue'));
 					my $cmd = hex($op);
 
 					#detect op code
