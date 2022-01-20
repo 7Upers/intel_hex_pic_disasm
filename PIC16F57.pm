@@ -23,8 +23,8 @@ my $REG = {
 };
 
 use constant OPS => [
-	{ name => "ADDWF", mask => 0xFCF, value => 0x1C0 },
-	{ name => "ANDWF", mask => 0xFCF, value => 0x140 },
+	{ name => "ADDWF", mask => 0xFCF, value => 0x1C0, wr => \&common_operations },
+	{ name => "ANDWF", mask => 0xFCF, value => 0x140, wr => \&common_operations },
 	{ name => "CLRF", mask => 0xFE0, value => 0x060,
 		wr => sub { my $cmd = shift;
 			my $reg = $cmd&0x1F;
@@ -32,20 +32,26 @@ use constant OPS => [
 		}
 	},
 	{ name => "CLRW", mask => 0xFFF, value => 0x040 },
-	{ name => "COMF", mask => 0xFC0, value => 0x240 },
-	{ name => "DECF", mask => 0xFC0, value => 0x0C0 },
-	{ name => "DECFSZ", mask => 0xFC0, value => 0x2C0 },
-	{ name => "INCF", mask => 0xFC0, value => 0x280 },
-	{ name => "INCFSZ", mask => 0xFC0, value => 0x3C0 },
-	{ name => "IORWF", mask => 0xFC0, value => 0x100 },
-	{ name => "MOVF", mask => 0xFC0, value => 0x200 },
-	{ name => "MOVWF", mask => 0xFE0, value => 0x020 },
+	{ name => "COMF", mask => 0xFC0, value => 0x240, wr => \&common_operations },
+	{ name => "DECF", mask => 0xFC0, value => 0x0C0, wr => \&common_operations },
+	{ name => "DECFSZ", mask => 0xFC0, value => 0x2C0, wr => \&common_operations },
+	{ name => "INCF", mask => 0xFC0, value => 0x280, wr => \&common_operations },
+	{ name => "INCFSZ", mask => 0xFC0, value => 0x3C0, wr => \&common_operations },
+	{ name => "IORWF", mask => 0xFC0, value => 0x100, wr => \&common_operations },
+	{ name => "MOVF", mask => 0xFC0, value => 0x200, wr => \&common_operations },
+	{ name => "MOVWF", mask => 0xFE0, value => 0x020,
+		wr => sub {
+			my $cmd = shift;
+			my $reg = ($cmd&0x01F);
+			printf(" reg %s (%s) ",cc(sprintf("0x%02X",$reg), 'yellow'), get_reg($reg));
+		}
+	},
 	{ name => "NOP", mask => 0xFFF, value => 0x000 },
-	{ name => "RLF", mask => 0xFC0, value => 0x340 },
-	{ name => "RRF", mask => 0xFC0, value => 0x300 },
-	{ name => "SUBWF", mask => 0xFC0, value => 0x080 },
-	{ name => "SWAPF", mask => 0xFC0, value => 0x380 },
-	{ name => "XORWF", mask => 0xFC0, value => 0x180 },
+	{ name => "RLF", mask => 0xFC0, value => 0x340, wr => \&common_operations },
+	{ name => "RRF", mask => 0xFC0, value => 0x300, wr => \&common_operations },
+	{ name => "SUBWF", mask => 0xFC0, value => 0x080, wr => \&common_operations },
+	{ name => "SWAPF", mask => 0xFC0, value => 0x380, wr => \&common_operations },
+	{ name => "XORWF", mask => 0xFC0, value => 0x180, wr => \&common_operations },
 
 	#bit-oriented operation
 	{ name => "BCF", mask => 0xF00, value => 0x400, wr => \&bits_operations },
@@ -54,24 +60,19 @@ use constant OPS => [
 	{ name => "BTFSS", mask => 0xF00, value => 0x700, wr => \&bits_operations },
 
 	#literal and control operations
-	{ name => "ANDLW", mask => 0xF00, value => 0xE00 },
-	{ name => "CALL", mask => 0xF00, value => 0x900 },
+	{ name => "ANDLW", mask => 0xF00, value => 0xE00, wr => \&literal_operations },
+	{ name => "CALL", mask => 0xF00, value => 0x900, wr => \&literal_operations },
 	{ name => "CLRWDT", mask => 0xFFF, value => 0x004 },
 	{ name => "GOTO", mask => 0xE00, value => 0xA00,
 		wr => sub { my $cmd = shift;
 			my $address = ($cmd&0x1FF)*$count_op_bytes;
-			printf(" offset %s",cc(sprintf("0x%04X",$address), 'green'));
+			printf(" address %s",cc(sprintf("0x%04X",$address), 'green'));
 		}
 	},
-	{ name => "IORLW", mask => 0xF00, value => 0xD00 },
-	{ name => "MOVLW", mask => 0xF00, value => 0xC00,
-		wr => sub { my $cmd = shift;
-			my $literal = $cmd&0x0FF;
-			printf(" literal %s",cc(sprintf("0x%02X",$literal), 'magenta'));
-		}
-	},
+	{ name => "IORLW", mask => 0xF00, value => 0xD00, wr => \&literal_operations },
+	{ name => "MOVLW", mask => 0xF00, value => 0xC00, wr => \&literal_operations },
 	{ name => "OPTION", mask => 0xFFF, value => 0x002 },
-	{ name => "RETLW", mask => 0xF00, value => 0x800 },
+	{ name => "RETLW", mask => 0xF00, value => 0x800, wr => \&literal_operations },
 	{ name => "SLEEP", mask => 0xFFF, value => 0x003 },
 	{ name => "TRIS", mask => 0x008, value => 0x000,
 		wr => sub { my $cmd = shift;
@@ -79,14 +80,27 @@ use constant OPS => [
 			printf(" reg %s (%s)",cc(sprintf("0x%02X",$reg), 'yellow'), get_reg($reg));
 		}
 	},
-	{ name => "XORLW", mask => 0xF00, value => 0xF00 }
+	{ name => "XORLW", mask => 0xF00, value => 0xF00, wr => \&literal_operations }
 ];
+
+sub common_operations {
+	my $cmd = shift;
+	my $direction = $cmd&0x020;
+	my $reg = ($cmd&0x01F);
+	printf(" reg %s (%s) result into %s",cc(sprintf("0x%02X",$reg), 'yellow'), get_reg($reg), cc(($direction?get_reg($reg):'W'), 'bright_blue'));
+}
 
 sub bits_operations {
 	my $cmd = shift;
 	my $bits = ($cmd&0x0E0)>>5;
 	my $reg = ($cmd&0x01F);
 	printf(" reg %s (%s) bits %s",cc(sprintf("0x%02X",$reg), 'yellow'), get_reg($reg), cc(sprintf("%1d", $bits), 'blue'));
+}
+
+sub literal_operations {
+	my $cmd = shift;
+	my $literal = $cmd&0x0FF;
+	printf(" literal %s", cc(sprintf("0x%02X",$literal), 'magenta'));
 }
 
 sub get_reg {
