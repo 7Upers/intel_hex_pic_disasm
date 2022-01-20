@@ -83,11 +83,21 @@ my $OPS = [
 		}
 	},
 	{ name => "IORLW", mask => 0xF00, value => 0xD00 },
-	{ name => "MOVLW", mask => 0xF00, value => 0xC00 },
+	{ name => "MOVLW", mask => 0xF00, value => 0xC00,
+		wr => sub { my $cmd = shift;
+			my $literal = $cmd&0x0FF;
+			printf(" literal %s",cc(sprintf("0x%02X",$literal), 'magenta'));
+		}
+	},
 	{ name => "OPTION", mask => 0xFFF, value => 0x002 },
 	{ name => "RETLW", mask => 0xF00, value => 0x800 },
 	{ name => "SLEEP", mask => 0xFFF, value => 0x003 },
-	{ name => "TRIS", mask => 0x008, value => 0x000 },
+	{ name => "TRIS", mask => 0x008, value => 0x000,
+		wr => sub { my $cmd = shift;
+			my $reg = $cmd&0x007;
+			printf(" reg %s (%s)",cc(sprintf("0x%02X",$reg), 'yellow'), get_reg($reg));
+		}
+	},
 	{ name => "XORLW", mask => 0xF00, value => 0xF00 }
 ];
 
