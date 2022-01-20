@@ -10,17 +10,17 @@ use Term::ANSIColor;
 
 use Data::Dumper;
 
-
+my $count_op_bytes = 2;
 
 #colorise str
 sub cc {
-	my $str = shift;
+	my $count_op_bytestr = shift;
 	my $color = shift;
 	if ( $colorise ) {
-		return colored($str, $color);
+		return colored($count_op_bytestr, $color);
 	}
 	else {
-		return $str;
+		return $count_op_bytestr;
 	}
 }
 
@@ -100,10 +100,6 @@ if ( ! defined($ARGV[0]) ) {
 	exit 1;
 }
 
-my $s = 0; #split count
-if (( defined($ARGV[1]) )&&( $ARGV[1] =~ /^\d+$/ )) {
-	$s = $ARGV[1];
-}
 
 sub bits_operations {
 	my $cmd = shift;
@@ -143,14 +139,14 @@ sub get_data_split {
 	my $data = shift;
 	my $result = '';
 
-	if ( $s ) {
+	if ( $count_op_bytes ) {
 		my $bytes_h = get_bytes($data);
 
 		swap_bytes($bytes_h);
 
 		my $dc = 0; #data counter
 		foreach (@{$bytes_h}) {
-			if (( $result )&&( $dc%$s == 0 )) {
+			if (( $result )&&( $dc%$count_op_bytes == 0 )) {
 				#has yet data - split it
 				$result .= ' ';
 			}
@@ -206,7 +202,7 @@ while (<$fh>)
 		my $dc = 1; #data counter
 		my $op;
 		foreach (@{$bytes_h}) {
-			if (( defined($op) )&&( $dc%$s == 0 )) {
+			if (( defined($op) )&&( $dc%$count_op_bytes == 0 )) {
 				$op .= $_;
 				printf("%04X\t%s", ($addr + $dc/2 - 1), colored($op, 'bright_white on_blue'));
 				my $cmd = hex($op);
