@@ -69,13 +69,13 @@ sub get_data_split {
 				#has yet data - split it
 				$result .= ' ';
 			}
-			$result .= colored($_, 'bright_white on_blue');
+			$result .= cc($_, 'bright_white on_blue');
 			$dc++;
 		}
 		return $result;
 	}
 	else {
-		return colored($data, 'bright_white on_blue');
+		return cc($data, 'bright_white on_blue');
 	}
 }
 
@@ -84,7 +84,7 @@ my $line = 1;
 while (<$fh>)
 {
 	if ( /^:00000001FF/ ) {
-		#printf("%s\n", colored($_, 'red'));
+		#printf("%s\n", cc($_, 'red'));
 		last;
 	}
 
@@ -95,21 +95,21 @@ while (<$fh>)
 	if ( /^:(\w{2})(\w{4})(\w{2})(\w+)(\w{2})$/ ) {
 		my ($LL, $AAAA, $TT, $DD, $CC) = ($1, $2, $3, $4, $5);
 		printf("%s %s %s",
-			#colored($LL, 'bright_white on_blue'),
-			colored($AAAA, 'red'),
-			colored($TT, 'bright_white on_green'),
+			#cc($LL, 'bright_white on_blue'),
+			cc($AAAA, 'red'),
+			cc($TT, 'bright_white on_green'),
 			get_data_split($DD),
-			#colored($CC, 'bright_white on_red'),
+			#cc($CC, 'bright_white on_red'),
 		);
 
 		#checking
 
 		if ( hex($LL) != (length($DD)/2) ) {
-			printf(colored(" $LL - length incorrect", 'bright_white on_red'));
+			printf(cc(" $LL - length incorrect", 'bright_white on_red'));
 		}
 
 		if ( unpack( "%8C*", $bin ) != 0 ) {
-			printf(colored(" $CC - check summ error", 'bright_white on_red'));
+			printf(cc(" $CC - check summ error", 'bright_white on_red'));
 		}
 
 		printf("\n");
@@ -123,7 +123,7 @@ while (<$fh>)
 		foreach (@{$bytes_h}) {
 			if (( defined($op) )&&( $dc%$count_op_bytes == 0 )) {
 				$op .= $_;
-				printf("%04X\t%s", ($addr + $dc/2 - 1), colored($op, 'bright_white on_blue'));
+				printf("%04X\t%s", ($addr + $dc/2 - 1), cc($op, 'bright_white on_blue'));
 				my $cmd = hex($op);
 
 				#detect op code
