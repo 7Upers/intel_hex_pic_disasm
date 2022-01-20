@@ -145,7 +145,7 @@ while (<$fh>)
 					#detect op code
 					foreach (@{scalar(PIC16F57::OPS)}) {
 						if ( ($cmd&$_->{mask}) == $_->{value} ) {
-							printf(" - %s", $_->{name});
+							printf(" %s ", cc(sprintf("%6s", $_->{name}), 'bright_white on_green'));
 
 							&{$_->{wr}}($cmd) if ( defined($_->{wr} ) );
 
