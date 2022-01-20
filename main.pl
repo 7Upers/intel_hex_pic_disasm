@@ -147,6 +147,7 @@ while (<$fh>)
 
 				my $dc = 1; #data counter
 				my $op;
+				#TODO open cycle by $length/2 and collect op word manualy e.g. $bytes_h->[i+1].$bytes_h->[1]
 				foreach (@{$bytes_h}) {
 					if (( defined($op) )&&( $dc%$count_op_bytes == 0 )) {
 						$op .= $_;
