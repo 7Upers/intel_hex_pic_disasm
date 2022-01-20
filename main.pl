@@ -3,21 +3,35 @@
 use strict;
 use warnings;
 
-my $debug = 1;
-my $colorise = 1;
+use Getopt::Std;
+use Term::ANSIColor;
 
 use lib ".";
-use pic16f57;
+use PIC16F57;
 
-use Term::ANSIColor;
 
 use Data::Dumper;
 
+my $colorise = 1;
 my $count_op_bytes = 2;
 
-if ( ! defined($ARGV[0]) ) {
-	print "usage: $0 <intel dump.hex> [data spliter by byte]\n";
-	exit 1;
+my %opts;
+getopts('cdh', \%opts);
+
+if (( defined($opts{h}) )||(! defined($ARGV[0])))
+{
+	print <<HELP;
+	usage: $0  [options] <intel dump.hex>
+		-h		Print this usage information.
+		-c		Disable colorise.
+		-d		Enable disasm.
+HELP
+	exit 0;
+}
+
+if ( defined($opts{c}) ) {
+	$colorise = 0;
+	$PIC16F57::colorise = 0;
 }
 
 #colorise str
@@ -114,36 +128,39 @@ while (<$fh>)
 
 		printf("\n");
 
-		#dump
-		my $addr = hex($AAAA);
-		my $bytes_h = get_bytes($DD);
-		swap_bytes($bytes_h);
-		my $dc = 1; #data counter
-		my $op;
-		foreach (@{$bytes_h}) {
-			if (( defined($op) )&&( $dc%$count_op_bytes == 0 )) {
-				$op .= $_;
-				printf("%04X\t%s", ($addr + $dc/2 - 1), cc($op, 'bright_white on_blue'));
-				my $cmd = hex($op);
+		if ( defined($opts{d}) )
+		{
+			#dump
+			my $addr = hex($AAAA);
+			my $bytes_h = get_bytes($DD);
+			swap_bytes($bytes_h);
+			my $dc = 1; #data counter
+			my $op;
+			foreach (@{$bytes_h}) {
+				if (( defined($op) )&&( $dc%$count_op_bytes == 0 )) {
+					$op .= $_;
+					printf("%04X\t%s", ($addr + $dc/2 - 1), cc($op, 'bright_white on_blue'));
+					my $cmd = hex($op);
 
-				#detect op code
-				foreach (@{scalar(pic16f57::OPS)}) {
-					if ( ($cmd&$_->{mask}) == $_->{value} ) {
-						printf(" - %s", $_->{name});
+					#detect op code
+					foreach (@{scalar(PIC16F57::OPS)}) {
+						if ( ($cmd&$_->{mask}) == $_->{value} ) {
+							printf(" - %s", $_->{name});
 
-						&{$_->{wr}}($cmd) if ( defined($_->{wr} ) );
+							&{$_->{wr}}($cmd) if ( defined($_->{wr} ) );
 
-						last;
+							last;
+						}
 					}
-				}
 
-				printf("\n");
-				$op = '';
+					printf("\n");
+					$op = '';
+				}
+				else {
+					$op .= $_;
+				}
+				$dc++;
 			}
-			else {
-				$op .= $_;
-			}
-			$dc++;
 		}
 	}
 	else {

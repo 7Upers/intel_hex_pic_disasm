@@ -1,4 +1,4 @@
-package pic16f57;
+package PIC16F57;
 
 use strict;
 use warnings;
