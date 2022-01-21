@@ -34,7 +34,7 @@ my $USERID_ADDR = {
 	0x1002 => 'IDLOC1',
 	0x1004 => 'IDLOC2',
 	0x1006 => 'IDLOC3',
-}
+};
 
 my $REG = {
 	0x00 => 'INDF',
