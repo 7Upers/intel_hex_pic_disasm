@@ -80,6 +80,11 @@ use constant OPS => [
 	{ name => "XORLW", mask => 0xF00, value => 0xF00, wr => \&literal_operations }
 ];
 
+sub is_spec_addr {
+	my $addr = shift;
+	return 0;
+}
+
 sub common_operations {
 	my $cmd = shift;
 	my $direction = $cmd&0x020;

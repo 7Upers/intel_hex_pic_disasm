@@ -16,7 +16,7 @@ my $colorise = 1;
 my $count_op_bytes = 2;
 
 my %opts;
-getopts('cdnh', \%opts);
+getopts('cdnhp', \%opts);
 
 if (( defined($opts{h}) )||(! defined($ARGV[0])))
 {
@@ -26,6 +26,7 @@ if (( defined($opts{h}) )||(! defined($ARGV[0])))
 		-c		Disable colorise.
 		-d		Enable disasm.
 		-n		Do not show NOPs
+		-p		show PC (programm counter) instead absolute address
 HELP
 	exit 0;
 }
@@ -143,22 +144,37 @@ while (<$fh>)
 			{
 				#dump
 				my $bytes_h = get_bytes($DD);
-				swap_bytes($bytes_h);
+				#swap_bytes($bytes_h);
 
-				my $dc = 1; #data counter
 				my $op;
 				#TODO open cycle by $length/2 and collect op word manualy e.g. $bytes_h->[i+1].$bytes_h->[1]
-				foreach (@{$bytes_h}) {
-					if (( defined($op) )&&( $dc%$count_op_bytes == 0 )) {
-						$op .= $_;
+				my $data_index = 0;
+				my $programm_counter = 0;
+				while ( $data_index < $length ) {
 
-						if (( defined($opts{n}) )&&( hex($op) == 0x00 )) {
-							#do not show NOP
+					$programm_counter = $data_index / 2;
+
+					#collect op code from 2 bytes, and reverse them
+					$op = $bytes_h->[$data_index + 1].$bytes_h->[$data_index];
+
+					if (( defined($opts{n}) )&&( hex($op) == 0x00 )) {
+						#do not show NOP
+					}
+					else {
+						printf("addr=%d pc=%d\n", $addr, $programm_counter);
+						if ( defined($opts{p}) ) {
+							printf("%08X\t%s", ($addr/2 + $programm_counter), cc($op, 'bright_white on_blue'));
 						}
 						else {
-							printf("%08X\t%s", ($addr + $dc - 2), cc($op, 'bright_white on_blue'));
-							my $cmd = hex($op);
+							printf("%08X\t%s", ($addr + $data_index), cc($op, 'bright_white on_blue'));
+						}
 
+						my $cmd = hex($op);
+
+						if ( my $addr_data = PIC16F57->is_spec_addr($addr) ) {
+							printf("%s", $addr_data);
+						}
+						else {
 							#detect op code
 							foreach (@{scalar(PIC16F57::OPS)}) {
 								if ( ($cmd&$_->{mask}) == $_->{value} ) {
@@ -170,16 +186,12 @@ while (<$fh>)
 									last;
 								}
 							}
-
-							printf("\n");
 						}
 
-						$op = '';
+						printf("\n");
 					}
-					else {
-						$op .= $_;
-					}
-					$dc++;
+
+					$data_index += 2;
 				}
 			}
 		}
