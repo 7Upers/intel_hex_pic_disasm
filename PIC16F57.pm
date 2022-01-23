@@ -25,6 +25,7 @@ my $ADDRS = {
 	0x802 => { name => 'IDLOC2' },
 	0x803 => { name => 'IDLOC3' },
 	0xFFF => { name => 'CFGW', wr => sub {
+			#Configuration Word decoding
 			my $value = shift;
 			my $decod = 'CFGW';
 			my ($CP, $WDTE, $FOSC1, $FOSC0) = ((1<<3), (1<<2), (1<<1), (1<<0));
@@ -35,12 +36,6 @@ my $ADDRS = {
 			return $decod;
 		}
 	}
-	#Configuration Word address
-	#TODO define meaning of CFGW bits
-	#CP - 3
-	#WDTE - 2
-	#FOSC1 - 1
-	#FOSC0 - 0
 };
 
 my $REG = {
