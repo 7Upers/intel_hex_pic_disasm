@@ -24,7 +24,17 @@ my $ADDRS = {
 	0x801 => { name => 'IDLOC1' },
 	0x802 => { name => 'IDLOC2' },
 	0x803 => { name => 'IDLOC3' },
-	0xFFF => { name => 'CFGW' }
+	0xFFF => { name => 'CFGW', wr => sub {
+			my $value = shift;
+			my $decod = 'CFGW';
+			my ($CP, $WDTE, $FOSC1, $FOSC0) = ((1<<3), (1<<2), (1<<1), (1<<0));
+
+			$decod .= ' CP='.(($value&$CP)?'OFF':'ON');
+			$decod .= ' WDT='.(($value&$WDTE)?'ON':'OFF');
+			$decod .= ' OSC='.(($value&$FOSC1)?(($value&$FOSC0)?'RC':'HS'):(($value&$FOSC0)?'XT':'LP'));
+			return $decod;
+		}
+	}
 	#Configuration Word address
 	#TODO define meaning of CFGW bits
 	#CP - 3
@@ -97,10 +107,16 @@ use constant OPS => [
 sub is_spec_addr {
 	my $class = shift;
 	my $addr = shift;
+	my $cmd = shift;
 
 	$addr = $addr / 2;
 	if ( defined($ADDRS->{$addr}) ) {
-		return $ADDRS->{$addr}->{name};
+		if ( defined($ADDRS->{$addr}->{wr}) ) {
+			return &{$ADDRS->{$addr}->{wr}}($cmd);
+		}
+		else {
+			return $ADDRS->{$addr}->{name};
+		}
 	}
 
 	return 0;

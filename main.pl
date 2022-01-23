@@ -170,7 +170,7 @@ while (<$fh>)
 
 						my $cmd = hex($op);
 
-						if ( my $addr_data = PIC16F57->is_spec_addr($addr) ) {
+						if ( my $addr_data = PIC16F57->is_spec_addr($addr, $cmd) ) {
 							printf("\t%s", $addr_data);
 						}
 						else {
