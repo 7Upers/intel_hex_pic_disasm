@@ -161,7 +161,6 @@ while (<$fh>)
 						#do not show NOP
 					}
 					else {
-						printf("addr=%d pc=%d\n", $addr, $programm_counter);
 						if ( defined($opts{p}) ) {
 							printf("%08X\t%s", ($addr/2 + $programm_counter), cc($op, 'bright_white on_blue'));
 						}
@@ -172,7 +171,7 @@ while (<$fh>)
 						my $cmd = hex($op);
 
 						if ( my $addr_data = PIC16F57->is_spec_addr($addr) ) {
-							printf("%s", $addr_data);
+							printf("\t%s", $addr_data);
 						}
 						else {
 							#detect op code
