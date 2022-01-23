@@ -19,6 +19,23 @@ my $colors = {
 	'bit'      => 'bright_green'
 };
 
+#Configuration Word address
+my $CFGW_ADDR = 0x1FFE;
+#TODO define bits
+#CP - 3
+#WDTE - 2
+#FOSC1 - 1
+#FOSC0 - 0
+
+#TODO define meaning of CFGW bits
+
+my $USERID_ADDR = {
+	0x1000 => 'IDLOC0',
+	0x1002 => 'IDLOC1',
+	0x1004 => 'IDLOC2',
+	0x1006 => 'IDLOC3',
+};
+
 my $REG = {
 	0x00 => 'INDF',
 	0x01 => 'TMR0',
