@@ -16,7 +16,7 @@ my $colorise = 1;
 my $count_op_bytes = 2;
 
 my %opts;
-getopts('cdnhp', \%opts);
+getopts('cdnhfp', \%opts);
 
 if (( defined($opts{h}) )||(! defined($ARGV[0])))
 {
@@ -26,6 +26,7 @@ if (( defined($opts{h}) )||(! defined($ARGV[0])))
 		-c		Disable colorise.
 		-d		Enable disasm.
 		-n		Do not show NOPs
+		-f		Do not show 0xFFF
 		-p		show PC (programm counter) instead absolute address
 HELP
 	exit 0;
@@ -159,6 +160,10 @@ while (<$fh>)
 
 					if (( defined($opts{n}) )&&( hex($op) == 0x00 )) {
 						#do not show NOP
+					}
+					elsif (( defined($opts{f}) )&&( hex($op) == 0xFFF )) {
+						#do now show 0xFFF - not programmed
+						#be carefully - it can be XORLW literal 0xFF
 					}
 					else {
 						if ( defined($opts{p}) ) {
