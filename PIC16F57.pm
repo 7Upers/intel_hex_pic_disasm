@@ -90,7 +90,7 @@ use constant OPS => [
 	{ name => "OPTION", mask => 0xFFF, value => 0x002 },
 	{ name => "RETLW", mask => 0xF00, value => 0x800, wr => \&literal_operations },
 	{ name => "SLEEP", mask => 0xFFF, value => 0x003 },
-	{ name => "TRIS", mask => 0x008, value => 0x000,
+	{ name => "TRIS", mask => 0xFF8, value => 0x000,
 		wr => sub { my $cmd = shift;
 			my $reg = $cmd&0x007;
 			printf("reg %s (%s)",cc(sprintf("0x%02X",$reg), $colors->{'reg'}), cc(get_reg($reg), $colors->{'reg'}));
