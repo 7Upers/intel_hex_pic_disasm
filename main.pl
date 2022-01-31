@@ -100,6 +100,7 @@ open (my $fh, "<:encoding(UTF8)", $ARGV[0]) or die 'file '.$ARGV[0].' can not op
 my $line = 1;
 my $addr_offset = 0;
 my $next_addr = 0;
+my $skip_op = 0; #flag is true if op code skipped
 while (<$fh>)
 {
 	chomp; #drop last carrige return
@@ -160,12 +161,18 @@ while (<$fh>)
 
 					if (( defined($opts{n}) )&&( hex($op) == 0x00 )) {
 						#do not show NOP
+						$skip_op = 1;
 					}
 					elsif (( defined($opts{f}) )&&( hex($op) == 0xFFF )) {
 						#do now show 0xFFF - not programmed
 						#be carefully - it can be XORLW literal 0xFF
+						$skip_op = 1;
 					}
 					else {
+						if ( $skip_op ) {
+							printf("|||\n");
+						}
+						$skip_op = 0;
 						if ( defined($opts{p}) ) {
 							printf("%08X\t%s", ($addr/2 + $programm_counter), cc($op, 'bright_white on_blue'));
 						}
