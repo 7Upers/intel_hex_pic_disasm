@@ -50,8 +50,8 @@ my $REG = {
 };
 
 use constant OPS => [
-	{ name => "ADDWF", mask => 0xFCF, value => 0x1C0, wr => \&common_operations },
-	{ name => "ANDWF", mask => 0xFCF, value => 0x140, wr => \&common_operations },
+	{ name => "ADDWF", mask => 0xFC0, value => 0x1C0, wr => \&common_operations },
+	{ name => "ANDWF", mask => 0xFC0, value => 0x140, wr => \&common_operations },
 	{ name => "CLRF", mask => 0xFE0, value => 0x060, wr => \&common_operations },
 	{ name => "CLRW", mask => 0xFFF, value => 0x040, wr => \&common_operations  },
 	{ name => "COMF", mask => 0xFC0, value => 0x240, wr => \&common_operations },
