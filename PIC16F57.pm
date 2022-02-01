@@ -8,8 +8,6 @@ use Term::ANSIColor;
 use vars qw(@ISA $VERSION $colorise);
 
 use constant VERSION => '1.0';
-our $colorise = 1;
-my $count_op_bytes = 2;
 
 my $colors = {
 	'reg'      => 'yellow',
@@ -105,8 +103,30 @@ my $MC = {
 	0xF00 => { name => "XORLW", mask => 0xF00, value => 0xF00, wr => \&literal_operations }
 };
 
+sub new {
+	my $class_name = shift;
+	my $params     = shift;
+	my $colorise   = $params->{colorise}||1;
+	my $count_op_bytes   = $params->{count_op_bytes}||2;
+
+
+	return bless {
+		colorise       => $colorise,
+		count_op_bytes => $count_op_bytes,
+	}, $class_name;
+}
+
+sub DESTROY {
+	my $self = shift;
+}
+
+sub close {
+	&DESTROY;
+}
+
+
 sub get_mc {
-	my $class = shift;
+	my $self = shift;
 	my $op = shift;
 	my $level1 = $op & 0xF00;
 	if ( $level1 < 0x400 ) {
@@ -143,7 +163,7 @@ sub get_mc {
 }
 
 sub is_spec_addr {
-	my $class = shift;
+	my $self = shift;
 	my $addr = shift;
 	my $cmd = shift;
 
@@ -167,8 +187,9 @@ sub tris_operation {
 }
 
 sub goto_operation {
+	my $self = shift;
 	my $cmd = shift;
-	my $address = ($cmd&0x1FF)*$count_op_bytes;
+	my $address = ($cmd & 0x1FF) * $self->{count_op_bytes};
 	printf("address %s", cc(sprintf("0x%04X",$address), $colors->{'addr'}));
 }
 
@@ -215,13 +236,15 @@ sub get_reg {
 
 #colorise str
 sub cc {
-	my $count_op_bytestr = shift;
+	#my $self = shift;
+	my $str = shift;
 	my $color = shift;
-	if ( $colorise ) {
-		return colored($count_op_bytestr, $color);
+	#if ( $self->{colorise} ) {
+	if ( 1 ) {
+		return colored($str, $color);
 	}
 	else {
-		return $count_op_bytestr;
+		return $str;
 	}
 }
 

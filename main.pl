@@ -97,6 +97,9 @@ sub get_data_split {
 }
 
 open (my $fh, "<:encoding(UTF8)", $ARGV[0]) or die 'file '.$ARGV[0].' can not open: '.$!;
+
+my $engine = PIC16F57->new();
+
 my $line = 1;
 my $addr_offset = 0;
 my $next_addr = 0;
@@ -182,15 +185,15 @@ while (<$fh>)
 
 						my $cmd = hex($op);
 
-						if ( my $addr_data = PIC16F57->is_spec_addr($addr, $cmd) ) {
+						if ( my $addr_data = $engine->is_spec_addr($addr, $cmd) ) {
 							printf("\t%s", $addr_data);
 						}
 						else {
 							#detect op code
-							my $mc = PIC16F57->get_mc($cmd);
+							my $mc = $engine->get_mc($cmd);
 							if ( defined($mc) ) {
 								printf(" %s ", cc(sprintf("%6s", $mc->{name}), 'green'));
-								&{$mc->{wr}}($cmd) if ( defined($mc->{wr} ) );
+								&{$mc->{wr}}($mc, $cmd) if ( defined($mc->{wr} ) );
 							}
 							else {
 								#wrong op code
