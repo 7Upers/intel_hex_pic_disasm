@@ -187,15 +187,14 @@ while (<$fh>)
 						}
 						else {
 							#detect op code
-							foreach (@{scalar(PIC16F57::OPS)}) {
-								if ( ($cmd&$_->{mask}) == $_->{value} ) {
-
-									printf(" %s ", cc(sprintf("%6s", $_->{name}), 'green'));
-
-									&{$_->{wr}}($cmd) if ( defined($_->{wr} ) );
-
-									last;
-								}
+							my $mc = PIC16F57->get_mc($cmd);
+							if ( defined($mc) ) {
+								printf(" %s ", cc(sprintf("%6s", $mc->{name}), 'green'));
+								&{$mc->{wr}}($cmd) if ( defined($mc->{wr} ) );
+							}
+							else {
+								#wrong op code
+								printf(" %s ", cc('WRONG OP CODE', 'red'));
 							}
 						}
 
