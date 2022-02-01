@@ -193,7 +193,7 @@ while (<$fh>)
 							my $mc = $engine->get_mc($cmd);
 							if ( defined($mc) ) {
 								printf(" %s ", cc(sprintf("%6s", $mc->{name}), 'green'));
-								&{$mc->{wr}}($mc, $cmd) if ( defined($mc->{wr} ) );
+								&{$mc->{wr}}($cmd) if ( defined($mc->{wr} ) );
 							}
 							else {
 								#wrong op code

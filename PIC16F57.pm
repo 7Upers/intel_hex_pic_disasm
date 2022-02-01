@@ -9,6 +9,8 @@ use vars qw(@ISA $VERSION $colorise);
 
 use constant VERSION => '1.0';
 
+our $count_op_bytes = 2;
+
 my $colors = {
 	'reg'      => 'yellow',
 	'reg_name' => 'bright_blue',
@@ -180,6 +182,11 @@ sub is_spec_addr {
 	return 0;
 }
 
+sub mc_decode {
+	my $self = shift;
+
+}
+
 sub tris_operation {
 	my $cmd = shift;
 	my $reg = $cmd&0x007;
@@ -187,9 +194,8 @@ sub tris_operation {
 }
 
 sub goto_operation {
-	my $self = shift;
 	my $cmd = shift;
-	my $address = ($cmd & 0x1FF) * $self->{count_op_bytes};
+	my $address = ($cmd & 0x1FF) * $count_op_bytes;
 	printf("address %s", cc(sprintf("0x%04X",$address), $colors->{'addr'}));
 }
 
