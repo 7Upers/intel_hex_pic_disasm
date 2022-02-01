@@ -194,6 +194,8 @@ while (<$fh>)
 							if ( defined($mc) ) {
 								printf(" %s ", cc(sprintf("%6s", $mc->{name}), 'green'));
 								&{$mc->{wr}}($cmd) if ( defined($mc->{wr} ) );
+
+								$engine->op_exec($cmd);
 							}
 							else {
 								#wrong op code

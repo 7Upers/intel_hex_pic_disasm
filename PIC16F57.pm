@@ -63,7 +63,15 @@ my $MC = {
 		},
 
 		#third level mask 0xFE0
-		0x020 => { name => "MOVWF", mask => 0xFC0, value => 0x020, wr => \&common_operations },
+		0x020 => { name => "MOVWF", mask => 0xFC0, value => 0x020, wr => \&common_operations,
+			ex => sub {
+				my $self = shift;
+				my $cmd = shift;
+				my $reg = ($cmd&0x01F);
+				printf("W=0x%02X\n", $self->{w});
+				printf("REG=0x%02X\n", $reg);
+			}
+	 	},
 		0x040 => { name => "CLRW", mask => 0xFC0, value => 0x040, wr => \&clear_operations  },
 		0x060 => { name => "CLRF", mask => 0xFC0, value => 0x060, wr => \&clear_operations  },
 		0x080 => { name => "SUBWF", mask => 0xFC0, value => 0x080, wr => \&common_operations },
@@ -99,7 +107,14 @@ my $MC = {
 	0xA00 => { name => "GOTO", mask => 0xE00, value => 0xA00, wr => \&goto_operation },
 	0xB00 => { name => "GOTO", mask => 0xE00, value => 0xB00, wr => \&goto_operation }, #extra operation, for keep stucture
 
-	0xC00 => { name => "MOVLW", mask => 0xF00, value => 0xC00, wr => \&literal_operations },
+	0xC00 => { name => "MOVLW", mask => 0xF00, value => 0xC00, wr => \&literal_operations,
+		ex => sub {
+			my $self = shift;
+			my $cmd = shift;
+			my $literal = $cmd&0x0FF;
+			$self->{w} = $literal;
+			return;
+		} },
 	0xD00 => { name => "IORLW", mask => 0xF00, value => 0xD00, wr => \&literal_operations },
 	0xE00 => { name => "ANDLW", mask => 0xF00, value => 0xE00, wr => \&literal_operations },
 	0xF00 => { name => "XORLW", mask => 0xF00, value => 0xF00, wr => \&literal_operations }
@@ -111,10 +126,31 @@ sub new {
 	my $colorise   = $params->{colorise}||1;
 	my $count_op_bytes   = $params->{count_op_bytes}||2;
 
+	my $w = 0;
+
+	my $reg = {
+		indf => 0,
+		tmr0 => 0,
+		pcl => 0,
+		status => 0,
+		fsr => 0,
+		porta => 0,
+		portb => 0,
+		portc => 0,
+		cgpr => (), #common gpr
+	};
+
+	#TODO add GPC
+	#Bank0 10h-1Fh
+	#Bank1 30h-3Fh
+	#Bank2 50h-5Fh
+	#Bank3 70h-7Fh
 
 	return bless {
 		colorise       => $colorise,
 		count_op_bytes => $count_op_bytes,
+		reg => $reg,
+		w => $w,
 	}, $class_name;
 }
 
@@ -126,6 +162,14 @@ sub close {
 	&DESTROY;
 }
 
+sub op_exec {
+	my $self = shift;
+	my $op = shift;
+
+	my $mc = get_mc($self, $op);
+	&{$mc->{ex}}($self, $op) if ( defined($mc->{ex}) );
+
+}
 
 sub get_mc {
 	my $self = shift;
