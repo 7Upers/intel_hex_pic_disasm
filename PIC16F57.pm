@@ -59,7 +59,7 @@ my $MC = {
 			0x004 => { name => "CLRWDT", mask => 0xFFF, value => 0x004 },
 			0x005 => { name => "TRISA", mask => 0xFFF, value => 0x005, wr => \&tris_operation }, #kind of TRIS
 			0x006 => { name => "TRISB", mask => 0xFFF, value => 0x006, wr => \&tris_operation }, #kind of TRIS
-			0x007 => { name => "TRISB", mask => 0xFFF, value => 0x007, wr => \&tris_operation }, #kind of TRIS
+			0x007 => { name => "TRISC", mask => 0xFFF, value => 0x007, wr => \&tris_operation }, #kind of TRIS
 		},
 
 		#third level mask 0xFE0
