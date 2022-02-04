@@ -68,8 +68,7 @@ my $MC = {
 				my $self = shift;
 				my $cmd = shift;
 				my $reg = ($cmd&0x01F);
-				printf("W=0x%02X\n", $self->{w});
-				printf("REG=0x%02X\n", $reg);
+				$self->{mem}->{$reg} = $self->{w};
 			}
 	 	},
 		0x040 => { name => "CLRW", mask => 0xFC0, value => 0x040, wr => \&clear_operations  },
@@ -123,35 +122,55 @@ my $MC = {
 sub new {
 	my $class_name = shift;
 	my $params     = shift;
+	my $mem_size = 0x80;
 	my $colorise   = $params->{colorise}||1;
 	my $count_op_bytes   = $params->{count_op_bytes}||2;
 
 	my $w = 0;
-
-	my $reg = {
-		indf => 0,
-		tmr0 => 0,
-		pcl => 0,
-		status => 0,
-		fsr => 0,
-		porta => 0,
-		portb => 0,
-		portc => 0,
-		cgpr => (), #common gpr
-	};
-
-	#TODO add GPC
-	#Bank0 10h-1Fh
-	#Bank1 30h-3Fh
-	#Bank2 50h-5Fh
-	#Bank3 70h-7Fh
+	my $option = 0;
+	my $tris = {};
+	my $mem = {};
 
 	return bless {
 		colorise       => $colorise,
 		count_op_bytes => $count_op_bytes,
-		reg => $reg,
+
+		mem_size => $mem_size,
+		mem => $mem,
+
 		w => $w,
+		option => $option,
+		tris => $tris,
 	}, $class_name;
+}
+
+sub reset_cpu {
+	my $self = shift;
+
+	$self->{w} = 0;
+	$self->{option} = 0x3F;
+	$self->{tris} = {
+		'a' => 0xFF,
+		'b' => 0xFF,
+		'c' => 0xFF
+	};
+
+	$self->{mem} = {
+		0 => 0, #indf
+		1 => 0, #tmr0
+		2 => 0xFF, #pcl
+		3 => 0x18, #status
+		4 => 0x80, #fsr
+		5 => 0, #porta
+		6 => 0, #portb
+		7 => 0, #portc
+	};
+
+	my $i = 8;
+	while ( $i < $self->{mem_size} ) {
+		$self->{mem}->{$i} = 0x00;
+		$i++;
+	}
 }
 
 sub DESTROY {
@@ -160,6 +179,41 @@ sub DESTROY {
 
 sub close {
 	&DESTROY;
+}
+
+sub get_cpu_state {
+	my $self = shift;
+	return sprintf("w=%02Xh option=%02Xh trisa=%02Xh trisb=%02Xh trisc=%02Xh", $self->{w}, $self->{option}, $self->{tris}->{a}, $self->{tris}->{b}, $self->{tris}->{c});
+}
+
+sub get_mem_file {
+	my $self = shift;
+	my $addr = shift;
+	my $file_addr = $addr%0x20;
+	if ( ($file_addr & 0xF0) == 0 ) {
+		#common in banks
+		return $self->{mem}->{$file_addr};
+	}
+	else {
+		return $self->{mem}->{$addr};
+	}
+}
+
+sub get_mem_dump {
+	my $self = shift;
+	my $data = "     00  20  40  60\n";
+	my $i = 0;
+	while ( $i < ($self->{mem_size} / 4) ) {
+		my $line = sprintf("%02Xh: %02Xh %02Xh %02Xh %02Xh \n", $i, get_mem_file($self, $i), get_mem_file($self, $i + 0x20), get_mem_file($self, $i + 0x40), get_mem_file($self, $i + 0x60));
+		if ( $i < 0x10 ) {
+			$data .= cc($line, 'bright_blue');
+		}
+		else {
+			$data .= $line;
+		}
+		$i++;
+	}
+	return $data;
 }
 
 sub op_exec {
