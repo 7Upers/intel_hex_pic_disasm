@@ -319,7 +319,7 @@ my $MC = {
 					#result to w
 					$self->{w} = $result&0xFF;
 				}
-				if ($result == 0) return ($self->{pc} + 1); #skip next instruction if zero
+				return ($self->{pc} + 1) if ($result == 0); #skip next instruction if zero
 				return;
 			}
 	 	}
@@ -330,7 +330,7 @@ my $MC = {
 		0x380 => { name => "SWAPF", mask => 0xFC0, value => 0x380, wr => \&common_operations },
 		0x3C0 => { name => "INCFSZ", mask => 0xFC0, value => 0x3C0, wr => \&common_operations }
 	},
-	0x400 => { name => "BCF", mask => 0xF00, value => 0x400, wr => \&bits_operations,
+	0x400 => { name => "BCF", wr => \&bits_operations,
 		ex => sub {
 			my $self = shift;
 			my $cmd = shift;
@@ -340,7 +340,7 @@ my $MC = {
 			return;
 		}
 	},
-	0x500 => { name => "BSF", mask => 0xF00, value => 0x500, wr => \&bits_operations,
+	0x500 => { name => "BSF", wr => \&bits_operations,
 		ex => sub {
 			my $self = shift;
 			my $cmd = shift;
