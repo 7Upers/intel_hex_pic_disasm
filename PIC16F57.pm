@@ -643,7 +643,7 @@ sub tris_operation {
 
 sub goto_operation {
 	my $cmd = shift;
-	my $address = ($cmd & 0x1FF) * $count_op_bytes;
+	my $address = ($cmd & 0x1FF);
 	return sprintf("address %s", cc(sprintf("0x%04X",$address), $colors->{'addr'}));
 }
 
