@@ -98,7 +98,7 @@ sub get_data_split {
 
 open (my $fh, "<:encoding(UTF8)", $ARGV[0]) or die 'file '.$ARGV[0].' can not open: '.$!;
 
-my $engine = PIC16F57->new();
+my $engine = PIC16F57->new({colorise => 1});
 
 my $line = 1;
 my $addr_offset = 0;
@@ -194,8 +194,6 @@ while (<$fh>)
 							if ( defined($mc) ) {
 								printf(" %s ", cc(sprintf("%6s", $mc->{name}), 'green'));
 								printf("%s", &{$mc->{wr}}($cmd)) if ( defined($mc->{wr} ) );
-
-								$engine->op_exec($cmd);
 							}
 							else {
 								#wrong op code

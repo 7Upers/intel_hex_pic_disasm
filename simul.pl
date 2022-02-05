@@ -252,7 +252,7 @@ my $memory = $cui->add(
 
 my $view_programm = $programm->add("view_programm", "TextViewer",
 	-title => "Programm memory",
-	-text => get_op_disasm($programm_counter));
+	-text => get_ops_part($programm_counter));
 
 my $view_cpu = $status->add("view_cpu", "TextViewer",
 	-title => "CPU status",
@@ -277,7 +277,7 @@ $cui->set_binding(sub {
 	$programm_counter = $engine->get_pc();
 
 	$programm->focus();
-	$view_programm->text(get_op_disasm($programm_counter));
+	$view_programm->text(get_ops_part($programm_counter));
 
 	#update status view
 	$status->focus();
@@ -293,6 +293,28 @@ $cui->set_binding(sub {
 
 $view_programm->focus();
 $cui->mainloop();
+
+sub get_ops_part {
+	my $pc = shift; #programm counter
+	my $i = 0;
+	my $data = '';
+	my $offset = 0;
+	while ($i < 10) {
+		$offset = $pc + $i - 5;
+		if (( $offset >= 0 )&&( defined($prog_mem{$offset}) )) {
+			if ($offset == $pc) {
+				$data .= ">>";
+			}
+			else {
+				$data .= "  ";
+			}
+			$data .= get_op_disasm($offset)."\n";
+		}
+		$i++;
+	}
+	return $data;
+}
+
 
 sub get_op_disasm {
 	my $pc = shift; #programm counter

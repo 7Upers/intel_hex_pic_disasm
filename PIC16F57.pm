@@ -68,9 +68,27 @@ my $MC = {
 			0x002 => { name => "OPTION", mask => 0xFFF, value => 0x002 },
 			0x003 => { name => "SLEEP", mask => 0xFFF, value => 0x003 },
 			0x004 => { name => "CLRWDT", mask => 0xFFF, value => 0x004 },
-			0x005 => { name => "TRISA", mask => 0xFFF, value => 0x005, wr => \&tris_operation }, #kind of TRIS
-			0x006 => { name => "TRISB", mask => 0xFFF, value => 0x006, wr => \&tris_operation }, #kind of TRIS
-			0x007 => { name => "TRISC", mask => 0xFFF, value => 0x007, wr => \&tris_operation }, #kind of TRIS
+			0x005 => { name => "TRISA", wr => \&tris_operation, #kind of TRIS
+				ex => sub {
+					my $self = shift;
+					$self->{tris}->{a} = $self->{w};
+					return;
+				}
+		 	},
+			0x006 => { name => "TRISB", wr => \&tris_operation, #kind of TRIS
+				ex => sub {
+					my $self = shift;
+					$self->{tris}->{b} = $self->{w};
+					return;
+				}
+		 	},
+			0x007 => { name => "TRISC", wr => \&tris_operation,  #kind of TRIS
+				ex => sub {
+					my $self = shift;
+					$self->{tris}->{c} = $self->{w};
+					return;
+				}
+		 	},
 		},
 
 		#third level mask 0xFE0
@@ -186,11 +204,9 @@ sub new {
 
 	if ((defined($colorise))&&( $colorise )) {
 		$color_enabled = 1;
-		printf("color enabled");
 	}
 	else {
 		$color_enabled = 0;
-		printf("color disabled");
 	}
 
 	my $pc = 0; #programm counter
@@ -293,8 +309,8 @@ sub op_exec {
 	my $mc = get_mc($self, $op);
 
 	if ( defined($mc->{ex}) ) {
-		#TODO if $addr == 0 need to work with it
-		if ( my $addr = &{$mc->{ex}}($self, $op) ){
+		my $addr = &{$mc->{ex}}($self, $op);
+		if ( defined($addr) ) {
 			$self->{pc} = $addr;
 		}
 		else {
