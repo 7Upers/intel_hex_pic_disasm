@@ -110,6 +110,7 @@ my $MC = {
 			ex => sub {
 				my $self = shift;
 				$self->{w} = 0;
+				check_zero($self, 0); #set zero flag
 				return;
 			}
 		},
@@ -119,6 +120,7 @@ my $MC = {
 				my $cmd = shift;
 				my $reg = ($cmd&0x01F);
 				$self->{mem}->{$reg} = 0;
+				check_zero($self, 0); #set zero flag
 				return;
 			}
 		},
@@ -128,14 +130,18 @@ my $MC = {
 				my $cmd = shift;
 				my $dst = ($cmd&0x020);
 				my $reg = ($cmd&0x01F);
+				my $result = $self->{mem}->{$reg} - $self->{w};
 				if ( $dst ) {
 					#result ro file
-					$self->{mem}->{$reg} = $self->{mem}->{$reg} - $self->{w};
+					$self->{mem}->{$reg} = $result&0xFF;
 				}
 				else {
 					#result to w
-					$self->{w} = $self->{mem}->{$reg} - $self->{w};
+					$self->{w} = $result&0xFF;
 				}
+				check_zero($self, $result);
+				check_carry($self, $result);
+				check_digit_carry($self, $result);
 				return;
 			}
 		},
@@ -145,23 +151,79 @@ my $MC = {
 				my $cmd = shift;
 				my $dst = ($cmd&0x020);
 				my $reg = ($cmd&0x01F);
+				my $result = $self->{mem}->{$reg} - 1;
 				if ( $dst ) {
 					#result ro file
-					$self->{mem}->{$reg} = $self->{mem}->{$reg} - 1;
+					$self->{mem}->{$reg} = $result;
 				}
 				else {
 					#result to w
-					$self->{w} = $self->{mem}->{$reg} - 1;
+					$self->{w} = $result;
 				}
+				check_zero($self, $result);
 				return;
 			}
 		}
 	},
 	#second level mask 0xFC0
 	0x100 => {
-		0x100 => { name => "IORWF", mask => 0xFC0, value => 0x100, wr => \&common_operations },
-		0x140 => { name => "ANDWF", mask => 0xFC0, value => 0x140, wr => \&common_operations },
-		0x180 => { name => "XORWF", mask => 0xFC0, value => 0x180, wr => \&common_operations },
+		0x100 => { name => "IORWF", wr => \&common_operations,
+			ex => sub {
+				my $self = shift;
+				my $cmd = shift;
+				my $dst = ($cmd&0x020);
+				my $reg = ($cmd&0x01F);
+				my $result = $self->{mem}->{$reg} | $self->{w};
+				if ( $dst ) {
+					#result ro file
+					$self->{mem}->{$reg} = $result;
+				}
+				else {
+					#result to w
+					$self->{w} = $result;
+				}
+				check_zero($self, $result);
+				return;
+			}
+	 	},
+		0x140 => { name => "ANDWF", wr => \&common_operations,
+			ex => sub {
+				my $self = shift;
+				my $cmd = shift;
+				my $dst = ($cmd&0x020);
+				my $reg = ($cmd&0x01F);
+				my $result = $self->{mem}->{$reg} & $self->{w};
+				if ( $dst ) {
+					#result ro file
+					$self->{mem}->{$reg} = $result;
+				}
+				else {
+					#result to w
+					$self->{w} = $result;
+				}
+				check_zero($self, $result);
+				return;
+			}
+	 	},
+		0x180 => { name => "XORWF", wr => \&common_operations,
+			ex => sub {
+				my $self = shift;
+				my $cmd = shift;
+				my $dst = ($cmd&0x020);
+				my $reg = ($cmd&0x01F);
+				my $result = $self->{mem}->{$reg} ^ $self->{w};
+				if ( $dst ) {
+					#result ro file
+					$self->{mem}->{$reg} = $result;
+				}
+				else {
+					#result to w
+					$self->{w} = $result;
+				}
+				check_zero($self, $result);
+				return;
+			}
+	 	},
 		0x1C0 => { name => "ADDWF", mask => 0xFC0, value => 0x1C0, wr => \&common_operations }
 	},
 	0x200 => {
@@ -302,6 +364,61 @@ sub DESTROY {
 
 sub close {
 	&DESTROY;
+}
+
+sub check_zero {
+	my $self = shift;
+	my $data = shift;
+	if ( $data ) {
+		$self->{mem}->{$STATUS} |= (1<<2); #ZERO FLAG PLACE in STATUS reg
+	}
+	else {
+		$self->{mem}->{$STATUS} &= ~(1<<2);
+	}
+	return;
+}
+
+=pod
+
+DC: Digit Carry/Borrow bit (for ADDWF and SUBWF instructions)
+	ADDWF
+		1 = A carry to the 4th low order bit of the result occurred
+		0 = A carry from the 4th low order bit of the result did not occur
+	SUBWF
+		1 = A borrow to the 4th low order bit of the result did not occur
+		0 = A borrow from the 4th low order bit of the result occurred
+
+C: Carry/Borrow bit (for ADDWF, SUBWF and RRF, RLF instructions)
+	ADDWF                      SUBWF                          RRF or RLF
+	1 = A carry occurred       1 = A borrow did not occur     Loaded with LSb or MSb, respectively
+	0 = A carry did not occur  0 = A borrow occurred
+
+=cut
+
+#TODO fix it
+sub check_carry {
+	my $self = shift;
+	my $data = shift;
+	if ( $data > 0xFF ) {
+		$self->{mem}->{$STATUS} |= (1<<0); #CARRY FLAG PLACE in STATUS reg
+	}
+	else {
+		$self->{mem}->{$STATUS} &= ~(1<<0);
+	}
+	return;
+}
+
+#TODO fix it
+sub check_digit_carry {
+	my $self = shift;
+	my $data = shift;
+	if ( $data ) {
+		$self->{mem}->{$STATUS} |= (1<<1); #DIGIT CARRY FLAG PLACE in STATUS reg
+	}
+	else {
+		$self->{mem}->{$STATUS} &= ~(1<<1);
+	}
+	return;
 }
 
 sub get_cpu_state {
