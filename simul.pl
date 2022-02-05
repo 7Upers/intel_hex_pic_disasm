@@ -296,11 +296,12 @@ $cui->mainloop();
 
 sub get_ops_part {
 	my $pc = shift; #programm counter
+	my $lines = 30;
 	my $i = 0;
 	my $data = '';
 	my $offset = 0;
-	while ($i < 10) {
-		$offset = $pc + $i - 5;
+	while ($i < $lines) {
+		$offset = $pc + $i - ($lines/2);
 		if (( $offset >= 0 )&&( defined($prog_mem{$offset}) )) {
 			if ($offset == $pc) {
 				$data .= ">>";
@@ -319,7 +320,7 @@ sub get_ops_part {
 sub get_op_disasm {
 	my $pc = shift; #programm counter
 	my $text = '';
-	$text .= sprintf("%08d:", $pc);
+	$text .= sprintf("%04Xh: ", $pc);
 	if ( defined($prog_mem{$programm_counter}) ) {
 		$text .= sprintf("%04X", $prog_mem{$pc});
 
@@ -327,6 +328,7 @@ sub get_op_disasm {
 		$text .= cc(sprintf(" %6s ", $mc->{name}), 'green');
 
 		$text .= &{$mc->{wr}}($prog_mem{$pc}) if ( defined($mc->{wr} ));
+		$text .= " --NOT IMPLEMENTED--" if ( !defined($mc->{ex} ));
 	}
 	else {
 		$text .= sprintf("op not defined");

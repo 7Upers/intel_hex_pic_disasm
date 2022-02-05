@@ -515,7 +515,7 @@ sub check_digit_carry {
 
 sub get_cpu_state {
 	my $self = shift;
-	return sprintf("w=%02Xh option=%02Xh trisa=%02Xh trisb=%02Xh trisc=%02Xh", $self->{w}, $self->{option}, $self->{tris}->{a}, $self->{tris}->{b}, $self->{tris}->{c});
+	return sprintf("pc=%04Xh w=%02Xh option=%02Xh trisa=%02Xh trisb=%02Xh trisc=%02Xh", $self->{pc}, $self->{w}, $self->{option}, $self->{tris}->{a}, $self->{tris}->{b}, $self->{tris}->{c});
 }
 
 sub get_mem_file {
