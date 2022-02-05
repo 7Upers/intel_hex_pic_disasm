@@ -2,6 +2,7 @@ package PIC16F57;
 
 use strict;
 use warnings;
+use Readonly;
 
 use Term::ANSIColor;
 
@@ -38,6 +39,15 @@ my $ADDRS = {
 	}
 };
 
+Readonly my $INDF => 0x00;
+Readonly my $TMR0 => 0x01;
+Readonly my $PCL => 0x02;
+Readonly my $STATUS => 0x03;
+Readonly my $FSR => 0x04;
+Readonly my $PORTA => 0x05;
+Readonly my $PORTB => 0x06;
+Readonly my $PORTC => 0x07;
+
 my $REG = {
 	0x00 => 'INDF',
 	0x01 => 'TMR0',
@@ -69,12 +79,14 @@ my $MC = {
 				my $cmd = shift;
 				my $reg = ($cmd&0x01F);
 				$self->{mem}->{$reg} = $self->{w};
+				return;
 			}
 	 	},
 		0x040 => { name => "CLRW", mask => 0xFC0, value => 0x040, wr => \&clear_operations,
 			ex => sub {
 				my $self = shift;
 				$self->{w} = 0;
+				return;
 			}
 		},
 		0x060 => { name => "CLRF", mask => 0xFC0, value => 0x060, wr => \&clear_operations,
@@ -83,6 +95,7 @@ my $MC = {
 				my $cmd = shift;
 				my $reg = ($cmd&0x01F);
 				$self->{mem}->{$reg} = 0;
+				return;
 			}
 		},
 		0x080 => { name => "SUBWF", mask => 0xFC0, value => 0x080, wr => \&common_operations },
@@ -114,6 +127,7 @@ my $MC = {
 			my $bit = ($cmd&0xE0)>>5;
 			my $reg = ($cmd&0x1F);
 			$self->{mem}->{$reg} = $self->{mem}->{$reg} & (~(1<<$bit));
+			return;
 		}
 	},
 	0x500 => { name => "BSF", mask => 0xF00, value => 0x500, wr => \&bits_operations,
@@ -123,6 +137,7 @@ my $MC = {
 			my $bit = ($cmd&0xE0)>>5;
 			my $reg = ($cmd&0x1F);
 			$self->{mem}->{$reg} = $self->{mem}->{$reg} | (1<<$bit);
+			return;
 		}
 	},
 	0x600 => { name => "BTFSC", mask => 0xF00, value => 0x600, wr => \&bits_operations },
@@ -131,8 +146,22 @@ my $MC = {
 	0x800 => { name => "RETLW", mask => 0xF00, value => 0x800, wr => \&literal_operations },
 	0x900 => { name => "CALL", mask => 0xF00, value => 0x900, wr => \&literal_operations },
 
-	0xA00 => { name => "GOTO", mask => 0xE00, value => 0xA00, wr => \&goto_operation },
-	0xB00 => { name => "GOTO", mask => 0xE00, value => 0xB00, wr => \&goto_operation }, #extra operation, for keep stucture
+	0xA00 => { name => "GOTO", wr => \&goto_operation,
+		ex => sub {
+			my $self = shift;
+			my $cmd = shift;
+			my $addr = (($self->{mem}->{$STATUS} & 0x60) << 4) | ($cmd & 0x1FF);
+			return $addr;
+		}
+	},
+	0xB00 => { name => "GOTO", wr => \&goto_operation, #extra operation, for keep stucture
+		ex => sub {
+			my $self = shift;
+			my $cmd = shift;
+			my $addr = (($self->{mem}->{$STATUS} & 0x60) << 4) | ($cmd & 0x1FF);
+			return $addr;
+		}
+	},
 
 	0xC00 => { name => "MOVLW", mask => 0xF00, value => 0xC00, wr => \&literal_operations,
 		ex => sub {
@@ -154,6 +183,7 @@ sub new {
 	my $colorise   = $params->{colorise}||1;
 	my $count_op_bytes   = $params->{count_op_bytes}||2;
 
+	my $pc = 0; #programm counter
 	my $w = 0;
 	my $option = 0;
 	my $tris = {};
@@ -166,6 +196,7 @@ sub new {
 		mem_size => $mem_size,
 		mem => $mem,
 
+		pc => $pc,
 		w => $w,
 		option => $option,
 		tris => $tris,
@@ -175,6 +206,7 @@ sub new {
 sub reset_cpu {
 	my $self = shift;
 
+	$self->{pc} = 0;
 	$self->{w} = 0;
 	$self->{option} = 0x3F;
 	$self->{tris} = {
@@ -249,8 +281,26 @@ sub op_exec {
 	my $op = shift;
 
 	my $mc = get_mc($self, $op);
-	&{$mc->{ex}}($self, $op) if ( defined($mc->{ex}) );
 
+	if ( defined($mc->{ex}) ) {
+		#TODO if $addr == 0 need to work with it
+		if ( my $addr = &{$mc->{ex}}($self, $op) ){
+			$self->{pc} = $addr;
+		}
+		else {
+			$self->{pc}++; #increment programm counter
+		}
+	}
+	else {
+		$self->{pc}++; #increment programm counter
+	}
+
+	return;
+}
+
+sub get_pc {
+	my $self = shift;
+	return $self->{pc};
 }
 
 sub get_mc {
@@ -316,20 +366,20 @@ sub mc_decode {
 sub tris_operation {
 	my $cmd = shift;
 	my $reg = $cmd&0x007;
-	printf("reg %s (%s)", cc(sprintf("0x%02X",$reg), $colors->{'reg'}), cc(get_reg($reg), $colors->{'reg'}));
+	return sprintf("reg %s (%s)", cc(sprintf("0x%02X",$reg), $colors->{'reg'}), cc(get_reg($reg), $colors->{'reg'}));
 }
 
 sub goto_operation {
 	my $cmd = shift;
 	my $address = ($cmd & 0x1FF) * $count_op_bytes;
-	printf("address %s", cc(sprintf("0x%04X",$address), $colors->{'addr'}));
+	return sprintf("address %s", cc(sprintf("0x%04X",$address), $colors->{'addr'}));
 }
 
 sub common_operations {
 	my $cmd = shift;
 	my $direction = $cmd&0x020;
 	my $reg = ($cmd&0x01F);
-	printf("reg %s (%s) => %s", cc(sprintf("0x%02X",$reg), $colors->{'reg'}), cc(get_reg($reg), $colors->{'reg_name'}), cc(($direction?get_reg($reg):'W'), $colors->{'reg_name'}));
+	return sprintf("reg %s (%s) => %s", cc(sprintf("0x%02X",$reg), $colors->{'reg'}), cc(get_reg($reg), $colors->{'reg_name'}), cc(($direction?get_reg($reg):'W'), $colors->{'reg_name'}));
 }
 
 sub clear_operations {
@@ -338,11 +388,11 @@ sub clear_operations {
 	my $reg = ($cmd&0x01F);
 	if ( $direction ) {
 		#clear register
-		printf("reg %s (%s)", cc(sprintf("0x%02X",$reg), $colors->{'reg'}), cc(get_reg($reg), $colors->{'reg_name'}));
+		return sprintf("reg %s (%s)", cc(sprintf("0x%02X",$reg), $colors->{'reg'}), cc(get_reg($reg), $colors->{'reg_name'}));
 	}
 	else {
 		#clear W
-		printf("reg (%s)", cc('W', $colors->{'reg_name'}));
+		return sprintf("reg (%s)", cc('W', $colors->{'reg_name'}));
 	}
 
 }
@@ -351,13 +401,13 @@ sub bits_operations {
 	my $cmd = shift;
 	my $bits = ($cmd&0x0E0)>>5;
 	my $reg = ($cmd&0x01F);
-	printf("reg %s (%s) bits %s",cc(sprintf("0x%02X",$reg), $colors->{'reg'}), cc(get_reg($reg), $colors->{'reg_name'}), cc(sprintf("%1d", $bits), $colors->{'bit'}));
+	return sprintf("reg %s (%s) bits %s",cc(sprintf("0x%02X",$reg), $colors->{'reg'}), cc(get_reg($reg), $colors->{'reg_name'}), cc(sprintf("%1d", $bits), $colors->{'bit'}));
 }
 
 sub literal_operations {
 	my $cmd = shift;
 	my $literal = $cmd&0x0FF;
-	printf("literal %s", cc(sprintf("0x%02X",$literal), $colors->{'literal'}));
+	return sprintf("literal %s", cc(sprintf("0x%02X",$literal), $colors->{'literal'}));
 }
 
 sub get_reg {

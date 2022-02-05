@@ -6,6 +6,8 @@ use warnings;
 use Getopt::Std;
 use Term::ANSIColor;
 
+use Curses::UI;
+
 use lib ".";
 use PIC16F57;
 
@@ -97,7 +99,10 @@ sub get_data_split {
 }
 
 sub wait_press {
-	<STDIN>;
+	while (my $button = <STDIN>) {
+		#wait enter button
+		last;
+	}
 	return;
 }
 
@@ -169,31 +174,144 @@ while (<$fh>)
 }
 close($fh);
 
-
 #start simul
 my $engine = PIC16F57->new();
 $engine->reset_cpu();
-
 my $programm_counter = 0;
-while ($programm_counter < 0x1FFF) {
-	printf("%s\n", $engine->get_cpu_state());
-	printf("%s\n", $engine->get_mem_dump());
 
 
-	printf("%08d:", $programm_counter);
+#prepare window
+my $cui = new Curses::UI( -color_support => 1 );
+
+my @menu = (
+	{ -label => 'File',
+		-submenu => [
+			{ -label => 'Exit      ^Q', -value => \&exit_dialog  }
+		]
+	},
+	{ -label => 'Auto',
+		-submenu => [
+			{ -label => 'RUN', -value => \&auto_start  },
+			{ -label => 'STOP', -value => \&auto_stop  }
+		]
+	},
+);
+
+sub exit_dialog()
+{
+	my $return = $cui->dialog(
+		-message   => "Do you really want to quit?",
+		-title     => "Are you sure???",
+		-buttons   => ['yes', 'no'],
+		-selected  => 1,
+		-bfg        => "blue",
+	);
+
+	exit(0) if $return;
+	return;
+}
+
+sub auto_start {
+	return;
+}
+
+sub auto_stop {
+	return;
+}
+
+my $menu = $cui->add(
+	'menu','Menubar',
+	-menu => \@menu,
+	-fg  => "blue",
+);
+
+my $programm = $cui->add(
+	'programm', 'Window',
+	-border => 1,
+	-y    => 1,
+	-width => 80,
+	-bfg  => 'red',
+);
+
+my $status = $cui->add(
+	'status', 'Window',
+	-border => 1,
+	-x => 80,
+	-y => 1,
+	-height => 1,
+	-bfg  => 'green',
+);
+
+my $memory = $cui->add(
+	'memory', 'Window',
+	-border => 1,
+	-y => 4,
+	-x => 80,
+	-bfg  => 'blue',
+);
+
+my $view_programm = $programm->add("view_programm", "TextViewer",
+	-title => "Programm memory",
+	-text => get_op_disasm($programm_counter));
+
+my $view_cpu = $status->add("view_cpu", "TextViewer",
+	-title => "CPU status",
+	-text => $engine->get_cpu_state());
+
+
+my $view_memory = $memory->add("view_memory", "TextViewer",
+	-title => "Memory map",
+	-text => $engine->get_mem_dump());
+
+$cui->set_binding(sub {
+	$menu->focus()
+}, "\cF");
+
+$cui->set_binding( \&exit_dialog , "\cQ");
+
+#run by op
+
+$cui->set_binding(sub {
+	$programm_counter = $engine->get_pc();
+
+	$programm->focus();
+	$view_programm->text(get_op_disasm($programm_counter));
+
+	$engine->op_exec($prog_mem{$programm_counter});
+
+
+	#update status view
+	$status->focus();
+	$view_cpu->text($engine->get_cpu_state());
+
+	#update memory view
+	$memory->focus();
+	$view_memory->text($engine->get_mem_dump());
+
+	#return focus
+	$programm->focus();
+}, " ");
+
+$view_programm->focus();
+$cui->mainloop();
+
+sub get_op_disasm {
+	my $pc = shift; #programm counter
+	my $text = '';
+	$text .= sprintf("%08d:", $pc);
 	if ( defined($prog_mem{$programm_counter}) ) {
-		printf("%04X", $prog_mem{$programm_counter});
+		$text .= sprintf("%04X", $prog_mem{$pc});
 
-		my $mc = $engine->get_mc($prog_mem{$programm_counter});
-		printf(" %s ", cc(sprintf("%6s", $mc->{name}), 'green'));
-		&{$mc->{wr}}($prog_mem{$programm_counter}) if ( defined($mc->{wr} ) );
+		my $mc = $engine->get_mc($prog_mem{$pc});
+		$text .= cc(sprintf(" %6s ", $mc->{name}), 'green');
 
-		wait_press();
-		$engine->op_exec($prog_mem{$programm_counter});
+		$text .= &{$mc->{wr}}($prog_mem{$pc}) if ( defined($mc->{wr} ));
 	}
-#	printf("\n");
+	else {
+		$text .= sprintf("op not defined");
+	}
 
-	$programm_counter++;
+	return $text;
 }
 
 exit 0;
