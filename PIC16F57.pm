@@ -11,6 +11,7 @@ use vars qw(@ISA $VERSION $colorise);
 use constant VERSION => '1.0';
 
 our $count_op_bytes = 2;
+my $color_enabled = 1;
 
 my $colors = {
 	'reg'      => 'yellow',
@@ -180,8 +181,17 @@ sub new {
 	my $class_name = shift;
 	my $params     = shift;
 	my $mem_size = 0x80;
-	my $colorise   = $params->{colorise}||1;
+	my $colorise   = $params->{colorise};
 	my $count_op_bytes   = $params->{count_op_bytes}||2;
+
+	if ((defined($colorise))&&( $colorise )) {
+		$color_enabled = 1;
+		printf("color enabled");
+	}
+	else {
+		$color_enabled = 0;
+		printf("color disabled");
+	}
 
 	my $pc = 0; #programm counter
 	my $w = 0;
@@ -422,7 +432,7 @@ sub cc {
 	my $str = shift;
 	my $color = shift;
 	#if ( $self->{colorise} ) {
-	if ( 1 ) {
+	if ( $color_enabled ) {
 		return colored($str, $color);
 	}
 	else {

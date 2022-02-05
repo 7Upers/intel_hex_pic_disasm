@@ -14,7 +14,7 @@ use PIC16F57;
 
 use Data::Dumper;
 
-my $colorise = 1;
+my $colorise = 0;
 my $count_op_bytes = 2;
 
 my %opts;
@@ -175,7 +175,7 @@ while (<$fh>)
 close($fh);
 
 #start simul
-my $engine = PIC16F57->new();
+my $engine = PIC16F57->new({colorise => $colorise});
 $engine->reset_cpu();
 my $programm_counter = 0;
 
@@ -272,13 +272,12 @@ $cui->set_binding( \&exit_dialog , "\cQ");
 #run by op
 
 $cui->set_binding(sub {
+	$engine->op_exec($prog_mem{$programm_counter});
+
 	$programm_counter = $engine->get_pc();
 
 	$programm->focus();
 	$view_programm->text(get_op_disasm($programm_counter));
-
-	$engine->op_exec($prog_mem{$programm_counter});
-
 
 	#update status view
 	$status->focus();
