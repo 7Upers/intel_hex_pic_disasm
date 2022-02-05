@@ -73,6 +73,7 @@ my $MC = {
 	 	},
 		0x040 => { name => "CLRW", mask => 0xFC0, value => 0x040, wr => \&clear_operations,
 			ex => sub {
+				my $self = shift;
 				$self->{w} = 0;
 			}
 		},
