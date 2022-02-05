@@ -107,8 +107,24 @@ my $MC = {
 		0x380 => { name => "SWAPF", mask => 0xFC0, value => 0x380, wr => \&common_operations },
 		0x3C0 => { name => "INCFSZ", mask => 0xFC0, value => 0x3C0, wr => \&common_operations }
 	},
-	0x400 => { name => "BCF", mask => 0xF00, value => 0x400, wr => \&bits_operations },
-	0x500 => { name => "BSF", mask => 0xF00, value => 0x500, wr => \&bits_operations },
+	0x400 => { name => "BCF", mask => 0xF00, value => 0x400, wr => \&bits_operations,
+		ex => sub {
+			my $self = shift;
+			my $cmd = shift;
+			my $bit = ($cmd&0xE0)>>5;
+			my $reg = ($cmd&0x1F);
+			$self->{mem}->{$reg} = $self->{mem}->{$reg} & (~(1<<$bit));
+		}
+	},
+	0x500 => { name => "BSF", mask => 0xF00, value => 0x500, wr => \&bits_operations,
+		ex => sub {
+			my $self = shift;
+			my $cmd = shift;
+			my $bit = ($cmd&0xE0)>>5;
+			my $reg = ($cmd&0x1F);
+			$self->{mem}->{$reg} = $self->{mem}->{$reg} | (1<<$bit);
+		}
+	},
 	0x600 => { name => "BTFSC", mask => 0xF00, value => 0x600, wr => \&bits_operations },
 	0x700 => { name => "BTFSS", mask => 0xF00, value => 0x700, wr => \&bits_operations },
 
