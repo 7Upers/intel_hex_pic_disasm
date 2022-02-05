@@ -122,7 +122,7 @@ my $MC = {
 				return;
 			}
 		},
-		0x080 => { name => "SUBWF", wr => \&common_operations
+		0x080 => { name => "SUBWF", wr => \&common_operations,
 			ex => sub {
 				my $self = shift;
 				my $cmd = shift;
@@ -139,7 +139,23 @@ my $MC = {
 				return;
 			}
 		},
-		0x0C0 => { name => "DECF", wr => \&common_operations }
+		0x0C0 => { name => "DECF", wr => \&common_operations,
+			ex => sub {
+				my $self = shift;
+				my $cmd = shift;
+				my $dst = ($cmd&0x020);
+				my $reg = ($cmd&0x01F);
+				if ( $dst ) {
+					#result ro file
+					$self->{mem}->{$reg} = $self->{mem}->{$reg} - 1;
+				}
+				else {
+					#result to w
+					$self->{w} = $self->{mem}->{$reg} - 1;
+				}
+				return;
+			}
+		}
 	},
 	#second level mask 0xFC0
 	0x100 => {
