@@ -64,10 +64,15 @@ my $REG = {
 my $MC = {
 	0x000 => {
 		0x000 => {
-			0x000 => { name => "NOP", mask => 0xFFF, value => 0x000 },
-			0x002 => { name => "OPTION", mask => 0xFFF, value => 0x002 },
-			0x003 => { name => "SLEEP", mask => 0xFFF, value => 0x003 },
-			0x004 => { name => "CLRWDT", mask => 0xFFF, value => 0x004 },
+			0x000 => { name => "NOP", },
+			0x002 => { name => "OPTION", ex => sub {
+					my $self = shift;
+					$self->{option} = $self->{w};
+					return;
+				}
+			},
+			0x003 => { name => "SLEEP", },
+			0x004 => { name => "CLRWDT", },
 			0x005 => { name => "TRISA", wr => \&tris_operation, #kind of TRIS
 				ex => sub {
 					my $self = shift;
@@ -92,7 +97,7 @@ my $MC = {
 		},
 
 		#third level mask 0xFE0
-		0x020 => { name => "MOVWF", mask => 0xFC0, value => 0x020, wr => \&common_operations,
+		0x020 => { name => "MOVWF", wr => \&common_operations,
 			ex => sub {
 				my $self = shift;
 				my $cmd = shift;
@@ -101,14 +106,14 @@ my $MC = {
 				return;
 			}
 	 	},
-		0x040 => { name => "CLRW", mask => 0xFC0, value => 0x040, wr => \&clear_operations,
+		0x040 => { name => "CLRW", wr => \&clear_operations,
 			ex => sub {
 				my $self = shift;
 				$self->{w} = 0;
 				return;
 			}
 		},
-		0x060 => { name => "CLRF", mask => 0xFC0, value => 0x060, wr => \&clear_operations,
+		0x060 => { name => "CLRF", wr => \&clear_operations,
 			ex => sub {
 				my $self = shift;
 				my $cmd = shift;
@@ -117,8 +122,24 @@ my $MC = {
 				return;
 			}
 		},
-		0x080 => { name => "SUBWF", mask => 0xFC0, value => 0x080, wr => \&common_operations },
-		0x0C0 => { name => "DECF", mask => 0xFC0, value => 0x0C0, wr => \&common_operations }
+		0x080 => { name => "SUBWF", wr => \&common_operations
+			ex => sub {
+				my $self = shift;
+				my $cmd = shift;
+				my $dst = ($cmd&0x020);
+				my $reg = ($cmd&0x01F);
+				if ( $dst ) {
+					#result ro file
+					$self->{mem}->{$reg} = $self->{mem}->{$reg} - $self->{w};
+				}
+				else {
+					#result to w
+					$self->{w} = $self->{mem}->{$reg} - $self->{w};
+				}
+				return;
+			}
+		},
+		0x0C0 => { name => "DECF", wr => \&common_operations }
 	},
 	#second level mask 0xFC0
 	0x100 => {
