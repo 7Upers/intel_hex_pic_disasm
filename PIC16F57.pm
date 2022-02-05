@@ -71,8 +71,19 @@ my $MC = {
 				$self->{mem}->{$reg} = $self->{w};
 			}
 	 	},
-		0x040 => { name => "CLRW", mask => 0xFC0, value => 0x040, wr => \&clear_operations  },
-		0x060 => { name => "CLRF", mask => 0xFC0, value => 0x060, wr => \&clear_operations  },
+		0x040 => { name => "CLRW", mask => 0xFC0, value => 0x040, wr => \&clear_operations,
+			ex => sub {
+				$self->{w} = 0;
+			}
+		},
+		0x060 => { name => "CLRF", mask => 0xFC0, value => 0x060, wr => \&clear_operations,
+			ex => sub {
+				my $self = shift;
+				my $cmd = shift;
+				my $reg = ($cmd&0x01F);
+				$self->{mem}->{$reg} = 0;
+			}
+		},
 		0x080 => { name => "SUBWF", mask => 0xFC0, value => 0x080, wr => \&common_operations },
 		0x0C0 => { name => "DECF", mask => 0xFC0, value => 0x0C0, wr => \&common_operations }
 	},
