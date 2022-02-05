@@ -304,7 +304,25 @@ my $MC = {
 				return;
 			}
 	 	},
-		0x2C0 => { name => "DECFSZ", mask => 0xFC0, value => 0x2C0, wr => \&common_operations }
+		0x2C0 => { name => "DECFSZ", wr => \&common_operations,
+			ex => sub {
+				my $self = shift;
+				my $cmd = shift;
+				my $dst = ($cmd&0x020);
+				my $reg = ($cmd&0x01F);
+				my $result = $self->{mem}->{$reg} - 1;
+				if ( $dst ) {
+					#result ro file
+					$self->{mem}->{$reg} = $result&0xFF;
+				}
+				else {
+					#result to w
+					$self->{w} = $result&0xFF;
+				}
+				if ($result == 0) return ($self->{pc} + 1); #skip next instruction if zero
+				return;
+			}
+	 	}
 	},
 	0x300 => {
 		0x300 => { name => "RRF", mask => 0xFC0, value => 0x300, wr => \&common_operations },
