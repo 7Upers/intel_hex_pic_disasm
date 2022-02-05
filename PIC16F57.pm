@@ -285,7 +285,25 @@ my $MC = {
 				return;
 			}
 	 	},
-		0x280 => { name => "INCF", mask => 0xFC0, value => 0x280, wr => \&common_operations },
+		0x280 => { name => "INCF", wr => \&common_operations,
+			ex => sub {
+				my $self = shift;
+				my $cmd = shift;
+				my $dst = ($cmd&0x020);
+				my $reg = ($cmd&0x01F);
+				my $result = $self->{mem}->{$reg} + 1;
+				if ( $dst ) {
+					#result ro file
+					$self->{mem}->{$reg} = $result&0xFF;
+				}
+				else {
+					#result to w
+					$self->{w} = $result&0xFF;
+				}
+				check_zero($self, $result);
+				return;
+			}
+	 	},
 		0x2C0 => { name => "DECFSZ", mask => 0xFC0, value => 0x2C0, wr => \&common_operations }
 	},
 	0x300 => {
