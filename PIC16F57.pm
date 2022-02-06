@@ -43,7 +43,7 @@ my $ADDRS = {
 Readonly my $INDF => 0x00;
 Readonly my $TMR0 => 0x01;
 Readonly my $PCL => 0x02;
-Readonly my $STATUS => 0x03;
+Readonly my $STATUS => 0x03; #7-PA2 6-PA1 5-PA0 4-#TO 3-#PD 2-Z 1-DC 0-C
 Readonly my $FSR => 0x04;
 Readonly my $PORTA => 0x05;
 Readonly my $PORTB => 0x06;
@@ -64,15 +64,36 @@ my $REG = {
 my $MC = {
 	0x000 => {
 		0x000 => {
-			0x000 => { name => "NOP", },
+			0x000 => { name => "NOP", ex => sub {
+					my $self = shift;
+					return;
+				}
+			},
 			0x002 => { name => "OPTION", ex => sub {
 					my $self = shift;
 					$self->{option} = $self->{w};
 					return;
 				}
 			},
-			0x003 => { name => "SLEEP", },
-			0x004 => { name => "CLRWDT", },
+			0x003 => { name => "SLEEP",
+				ex => sub {
+					my $self = shift;
+					$self->{mem}->{$STATUS} |= (1<<5); #set #TO
+					$self->{mem}->{$STATUS} &= ~(1<<4); #reset #PD
+					#TODO reset WDT counter
+					#TODO reset WDT prescaller
+					return;
+				}
+		 	},
+			0x004 => { name => "CLRWDT",
+				ex => sub {
+					my $self = shift;
+					$self->{mem}->{$STATUS} |= ((1<<4)|(1<<5)); #set #PD #TO
+					#TODO reset WDT counter
+					#TODO reset WDT prescaller
+					return;
+				}
+		 	},
 			0x005 => { name => "TRISA", wr => \&tris_operation, #kind of TRIS
 				ex => sub {
 					my $self = shift;
@@ -557,7 +578,7 @@ sub new {
 
 	my $pc = 0; #programm counter
 	my $w = 0;
-	my $option = 0;
+	my $option = 0; # 7- 6- 5-T0CS 4-T0SE 3-PSA 2-PS2 1-PS1 0-PS0
 	my $tris = {};
 	my $mem = {};
 	my @stack = ();
