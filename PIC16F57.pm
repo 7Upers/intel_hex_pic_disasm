@@ -401,9 +401,19 @@ my $MC = {
 			my $literal = $cmd&0x0FF;
 			$self->{w} = $literal;
 			return;
-		} },
+		}
+	},
 	0xD00 => { name => "IORLW", mask => 0xF00, value => 0xD00, wr => \&literal_operations },
-	0xE00 => { name => "ANDLW", mask => 0xF00, value => 0xE00, wr => \&literal_operations },
+	0xE00 => { name => "ANDLW", wr => \&literal_operations,
+		ex => sub {
+			my $self = shift;
+			my $cmd = shift;
+			my $literal = $cmd&0x0FF;
+			$self->{w} = $self->{w} & $literal;
+			check_zero($self, $self->{w});
+			return;
+		}
+	},
 	0xF00 => { name => "XORLW", mask => 0xF00, value => 0xF00, wr => \&literal_operations }
 };
 
