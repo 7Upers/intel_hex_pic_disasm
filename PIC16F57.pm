@@ -319,7 +319,8 @@ my $MC = {
 					#result to w
 					$self->{w} = $result&0xFF;
 				}
-				#TODO Z-depencies
+				
+				check_zero($result);
 				return ($self->{pc} + 2) if ($result == 0); #skip next instruction if zero
 				return;
 			}
@@ -329,7 +330,27 @@ my $MC = {
 		0x300 => { name => "RRF", mask => 0xFC0, value => 0x300, wr => \&common_operations },
 		0x340 => { name => "RLF", mask => 0xFC0, value => 0x340, wr => \&common_operations },
 		0x380 => { name => "SWAPF", mask => 0xFC0, value => 0x380, wr => \&common_operations },
-		0x3C0 => { name => "INCFSZ", mask => 0xFC0, value => 0x3C0, wr => \&common_operations }
+		0x3C0 => { name => "INCFSZ", wr => \&common_operations,
+			ex => sub {
+				my $self = shift;
+				my $cmd = shift;
+				my $dst = ($cmd&0x020);
+				my $reg = ($cmd&0x01F);
+				my $result = $self->{mem}->{$reg} + 1;
+				if ( $dst ) {
+					#result ro file
+					$self->{mem}->{$reg} = $result&0xFF;
+				}
+				else {
+					#result to w
+					$self->{w} = $result&0xFF;
+				}
+
+				check_zero($result);
+				return ($self->{pc} + 2) if ($result == 0); #skip next instruction if zero
+				return;
+			}
+	 	}
 	},
 	0x400 => { name => "BCF", wr => \&bits_operations,
 		ex => sub {
