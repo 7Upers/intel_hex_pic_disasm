@@ -319,7 +319,8 @@ my $MC = {
 					#result to w
 					$self->{w} = $result&0xFF;
 				}
-				return ($self->{pc} + 1) if ($result == 0); #skip next instruction if zero
+				#TODO Z-depencies
+				return ($self->{pc} + 2) if ($result == 0); #skip next instruction if zero
 				return;
 			}
 	 	}
@@ -359,7 +360,7 @@ my $MC = {
 			my $reg = ($cmd&0x1F);
 
 			if ( !($self->{mem}->{$reg} & (1<<$bit)) ) {
-				return ($self->{pc} + 1);
+				return ($self->{pc} + 2); #skip next OP
 			}
 			return;
 		}
@@ -373,7 +374,7 @@ my $MC = {
 			my $reg = ($cmd&0x1F);
 
 			if ($self->{mem}->{$reg} & (1<<$bit)) {
-				return ($self->{pc} + 1);
+				return ($self->{pc} + 2); #skip next OP
 			}
 			return;
 		}
@@ -593,16 +594,21 @@ sub get_mem_file {
 
 sub get_mem_dump {
 	my $self = shift;
-	my $data = "     00  20  40  60\n";
+	my $data = '';
 	my $i = 0;
 	while ( $i < ($self->{mem_size} / 4) ) {
-		my $line = sprintf("%6s %02Xh: %02Xh %02Xh %02Xh %02Xh \n",($REG->{$i}||'') , $i, get_mem_file($self, $i), get_mem_file($self, $i + 0x20), get_mem_file($self, $i + 0x40), get_mem_file($self, $i + 0x60));
 		if ( $i < 0x10 ) {
+			my $line = sprintf("%6s %02Xh: %02Xh %08b\n",($REG->{$i}||'') , $i, get_mem_file($self, $i), get_mem_file($self, $i));
 			$data .= cc($line, 'bright_blue');
 		}
 		else {
+			my $line = sprintf("%6s %02Xh: %02Xh %02Xh %02Xh %02Xh \n",($REG->{$i}||'') , $i, get_mem_file($self, $i), get_mem_file($self, $i + 0x20), get_mem_file($self, $i + 0x40), get_mem_file($self, $i + 0x60));
 			$data .= $line;
 		}
+		if ( $i == 0x0F ) {
+			$data .= "\n            00  20  40  60\n";
+		}
+
 		$i++;
 	}
 
