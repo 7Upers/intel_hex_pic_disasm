@@ -530,7 +530,7 @@ my $MC = {
 			return;
 		}
 	},
-	0xD00 => { name => "IORLW", wr => \&literal_operations
+	0xD00 => { name => "IORLW", wr => \&literal_operations,
 		ex => sub {
 			my $self = shift;
 			my $cmd = shift;
@@ -550,7 +550,7 @@ my $MC = {
 			return;
 		}
 	},
-	0xF00 => { name => "XORLW", wr => \&literal_operations
+	0xF00 => { name => "XORLW", wr => \&literal_operations,
 		ex => sub {
 			my $self = shift;
 			my $cmd = shift;
