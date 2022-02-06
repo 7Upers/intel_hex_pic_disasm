@@ -98,13 +98,6 @@ sub get_data_split {
 	}
 }
 
-sub wait_press {
-	while (my $button = <STDIN>) {
-		#wait enter button
-		last;
-	}
-	return;
-}
 
 open (my $fh, "<:encoding(UTF8)", $ARGV[0]) or die 'file '.$ARGV[0].' can not open: '.$!;
 
@@ -191,8 +184,9 @@ my @menu = (
 	},
 	{ -label => 'Auto',
 		-submenu => [
-			{ -label => 'RUN', -value => \&auto_start  },
-			{ -label => 'STOP', -value => \&auto_stop  }
+			{ -label => 'RUN', -value => \&auto_start },
+			{ -label => 'STOP', -value => \&auto_stop },
+			{ -label => 'RESET', -value => \&cpu_reset },
 		]
 	},
 );
@@ -334,6 +328,25 @@ sub get_op_disasm {
 	}
 
 	return $text;
+}
+
+sub cpu_reset {
+	$programm_counter = 0;
+	
+	$engine->reset_cpu();
+
+	$view_programm->text(get_ops_part($programm_counter));
+	$view_programm->draw();
+
+	#update status view
+	$view_cpu->text($engine->get_cpu_state());
+	$view_cpu->draw();
+
+	#update memory view
+	$view_memory->text($engine->get_mem_dump());
+	$view_memory->draw();
+
+	return;
 }
 
 exit 0;
