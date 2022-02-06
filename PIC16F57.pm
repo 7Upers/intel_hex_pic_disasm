@@ -441,7 +441,16 @@ my $MC = {
 			return;
 		}
 	},
-	0xF00 => { name => "XORLW", mask => 0xF00, value => 0xF00, wr => \&literal_operations }
+	0xF00 => { name => "XORLW", wr => \&literal_operations
+		ex => sub {
+			my $self = shift;
+			my $cmd = shift;
+			my $literal = $cmd&0x0FF;
+			$self->{w} = $self->{w} ^ $literal;
+			check_zero($self, $self->{w});
+			return;
+		}
+	}
 };
 
 sub new {
