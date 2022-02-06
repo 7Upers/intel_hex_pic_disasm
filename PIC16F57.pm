@@ -332,8 +332,6 @@ my $MC = {
 				my $dst = ($cmd&0x020);
 				my $reg = ($cmd&0x01F);
 
-				my $result = 1;
-
 				my $result = $self->{mem}->{$reg} - 1;
 				if ( $dst ) {
 					#result ro file
