@@ -536,7 +536,7 @@ sub get_mem_dump {
 	my $data = "     00  20  40  60\n";
 	my $i = 0;
 	while ( $i < ($self->{mem_size} / 4) ) {
-		my $line = sprintf("%02Xh: %02Xh %02Xh %02Xh %02Xh \n", $i, get_mem_file($self, $i), get_mem_file($self, $i + 0x20), get_mem_file($self, $i + 0x40), get_mem_file($self, $i + 0x60));
+		my $line = sprintf("%6s %02Xh: %02Xh %02Xh %02Xh %02Xh \n",($REG->{$i}||'') , $i, get_mem_file($self, $i), get_mem_file($self, $i + 0x20), get_mem_file($self, $i + 0x40), get_mem_file($self, $i + 0x60));
 		if ( $i < 0x10 ) {
 			$data .= cc($line, 'bright_blue');
 		}
@@ -547,7 +547,7 @@ sub get_mem_dump {
 	}
 
 	#show current memory bank
-	$data .= "     ";
+	$data .= "            ";
 	$i = 0;
 	while ( $i < (($self->{mem}->{$FSR} & 0x60) >> 5)) {
 		$data .= '    ';
