@@ -521,7 +521,7 @@ sub get_cpu_state {
 sub get_mem_file {
 	my $self = shift;
 	my $addr = shift;
-	my $file_addr = $addr%0x20;
+	my $file_addr = $addr%0x20; #get reg addr in current bank
 	if ( ($file_addr & 0xF0) == 0 ) {
 		#common in banks
 		return $self->{mem}->{$file_addr};
@@ -545,6 +545,16 @@ sub get_mem_dump {
 		}
 		$i++;
 	}
+
+	#show current memory bank
+	$data .= "     ";
+	$i = 0;
+	while ( $i < (($self->{mem}->{$FSR} & 0x60) >> 5)) {
+		$data .= '    ';
+		$i++
+	}
+	$data .= '^^^';
+
 	return $data;
 }
 
