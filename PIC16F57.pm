@@ -350,8 +350,34 @@ my $MC = {
 			return;
 		}
 	},
-	0x600 => { name => "BTFSC", mask => 0xF00, value => 0x600, wr => \&bits_operations },
-	0x700 => { name => "BTFSS", mask => 0xF00, value => 0x700, wr => \&bits_operations },
+	0x600 => { name => "BTFSC", wr => \&bits_operations,
+		ex => sub {
+			my $self = shift;
+			my $cmd = shift;
+
+			my $bit = ($cmd&0xE0)>>5;
+			my $reg = ($cmd&0x1F);
+
+			if ( !($self->{mem}->{$reg} & (1<<$bit)) ) {
+				return ($self->{pc} + 1);
+			}
+			return;
+		}
+	},
+	0x700 => { name => "BTFSS", wr => \&bits_operations,
+		ex => sub {
+			my $self = shift;
+			my $cmd = shift;
+
+			my $bit = ($cmd&0xE0)>>5;
+			my $reg = ($cmd&0x1F);
+
+			if ($self->{mem}->{$reg} & (1<<$bit)) {
+				return ($self->{pc} + 1);
+			}
+			return;
+		}
+	},
 
 	0x800 => { name => "RETLW", wr => \&literal_operations,
 		ex => sub {
