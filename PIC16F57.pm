@@ -353,8 +353,29 @@ my $MC = {
 	0x600 => { name => "BTFSC", mask => 0xF00, value => 0x600, wr => \&bits_operations },
 	0x700 => { name => "BTFSS", mask => 0xF00, value => 0x700, wr => \&bits_operations },
 
-	0x800 => { name => "RETLW", mask => 0xF00, value => 0x800, wr => \&literal_operations },
-	0x900 => { name => "CALL", mask => 0xF00, value => 0x900, wr => \&literal_operations },
+	0x800 => { name => "RETLW", wr => \&literal_operations,
+		ex => sub {
+			my $self = shift;
+			my $cmd = shift;
+
+			my $literal = $cmd&0x0FF;
+			$self->{w} = $literal;
+
+			my $addr = $self->{pc} = pop(@{$self->{stack}});
+			return $addr;
+		}
+	},
+	0x900 => { name => "CALL", wr => \&literal_operations,
+		ex => sub {
+			my $self = shift;
+			my $cmd = shift;
+
+			push(@{$self->{stack}}, ($self->{pc} + 1));
+
+			my $addr = (($self->{mem}->{$STATUS} & 0x60) << 4) | ($cmd & 0x0FF);
+			return $addr;
+		}
+	},
 
 	0xA00 => { name => "GOTO", wr => \&goto_operation,
 		ex => sub {
@@ -405,6 +426,7 @@ sub new {
 	my $option = 0;
 	my $tris = {};
 	my $mem = {};
+	my @stack = ();
 
 	return bless {
 		colorise       => $colorise,
@@ -412,6 +434,8 @@ sub new {
 
 		mem_size => $mem_size,
 		mem => $mem,
+
+		stack => \@stack,
 
 		pc => $pc,
 		w => $w,
