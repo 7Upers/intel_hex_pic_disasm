@@ -231,6 +231,8 @@ my $programm = $cui->add(
 	-y    => 1,
 	-width => 80,
 	-bfg  => 'red',
+	-title => "Programm memory",
+	-tfg => 'black',
 );
 
 my $status = $cui->add(
@@ -240,6 +242,8 @@ my $status = $cui->add(
 	-y => 1,
 	-height => 1,
 	-bfg  => 'green',
+	-title => "CPU status",
+	-tfg => 'black',
 );
 
 my $memory = $cui->add(
@@ -248,19 +252,18 @@ my $memory = $cui->add(
 	-y => 4,
 	-x => 80,
 	-bfg  => 'blue',
+	-title => "Memory map",
+	-tfg => 'black',
 );
 
 my $view_programm = $programm->add("view_programm", "TextViewer",
-	-title => "Programm memory",
 	-text => get_ops_part($programm_counter));
 
 my $view_cpu = $status->add("view_cpu", "TextViewer",
-	-title => "CPU status",
 	-text => $engine->get_cpu_state());
 
 
 my $view_memory = $memory->add("view_memory", "TextViewer",
-	-title => "Memory map",
 	-text => $engine->get_mem_dump());
 
 $cui->set_binding(sub {
@@ -269,26 +272,22 @@ $cui->set_binding(sub {
 
 $cui->set_binding( \&exit_dialog , "\cQ");
 
-#run by op
-
+#run by op - space
 $cui->set_binding(sub {
 	$engine->op_exec($prog_mem{$programm_counter});
 
 	$programm_counter = $engine->get_pc();
 
-	$programm->focus();
 	$view_programm->text(get_ops_part($programm_counter));
+	$view_programm->draw();
 
 	#update status view
-	$status->focus();
 	$view_cpu->text($engine->get_cpu_state());
+	$view_cpu->draw();
 
 	#update memory view
-	$memory->focus();
 	$view_memory->text($engine->get_mem_dump());
-
-	#return focus
-	$programm->focus();
+	$view_memory->draw();
 }, " ");
 
 $view_programm->focus();
