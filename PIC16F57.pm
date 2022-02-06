@@ -40,7 +40,7 @@ my $ADDRS = {
 	}
 };
 
-Readonly my $INDF => 0x00;
+Readonly my $INDF => 0x00; #TODO read reg by addr from FSR
 Readonly my $TMR0 => 0x01;
 Readonly my $PCL => 0x02;
 Readonly my $STATUS => 0x03; #7-PA2 6-PA1 5-PA0 4-#TO 3-#PD 2-Z 1-DC 0-C
