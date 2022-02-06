@@ -837,7 +837,7 @@ sub tris_operation {
 
 sub goto_operation {
 	my $cmd = shift;
-	my $address = ($cmd & 0x1FF);
+	my $address = ($cmd & 0x1FF); #TODO add offset
 	return sprintf("address %s", cc(sprintf("0x%04X",$address), $colors->{'addr'}));
 }
 
