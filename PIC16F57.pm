@@ -331,6 +331,9 @@ my $MC = {
 				my $cmd = shift;
 				my $dst = ($cmd&0x020);
 				my $reg = ($cmd&0x01F);
+
+				my $result = 1;
+
 				my $result = $self->{mem}->{$reg} - 1;
 				if ( $dst ) {
 					#result ro file
@@ -341,7 +344,7 @@ my $MC = {
 					$self->{w} = $result&0xFF;
 				}
 
-				check_zero($result);
+				check_zero($self, $result);
 				return ($self->{pc} + 2) if ($result == 0); #skip next instruction if zero
 				return;
 			}
@@ -425,7 +428,7 @@ my $MC = {
 					$self->{w} = $result&0xFF;
 				}
 
-				check_zero($result);
+				check_zero($self, $result);
 				return ($self->{pc} + 2) if ($result == 0); #skip next instruction if zero
 				return;
 			}
