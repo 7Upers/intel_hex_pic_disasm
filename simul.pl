@@ -372,17 +372,22 @@ sub checkbox_worker {
 	my $line = $lines_hash{$obj}->{line};
 	my $state = $obj->get();
 
+	my $port_addr = 0;
+	$port_addr = 0x05 if ( $port eq 'A' );
+	$port_addr = 0x06 if ( $port eq 'B' );
+	$port_addr = 0x07 if ( $port eq 'C' );
+
+	#TODO analise tris regs
+	if ( $state ) {
+		$engine->{mem}->{$port_addr} |= (1<<$line);
+	}
+	else {
+		$engine->{mem}->{$port_addr} &= ~(1<<$line);
+	}
+
 	#update memory view
 	$view_memory->text($engine->get_mem_dump());
 	$view_memory->draw();
-
-	if ( $state ) {
-		$cui->status(sprintf("PORT %s %s is ON", uc($port), $line));
-		#$engine->{mem}->{$$}
-	}
-	else {
-		$cui->status(sprintf("PORT %s %s is OFF", uc($port), $line));
-	}
 
 	return;
 }
