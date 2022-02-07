@@ -372,6 +372,10 @@ sub checkbox_worker {
 	my $line = $lines_hash{$obj}->{line};
 	my $state = $obj->get();
 
+	#update memory view
+	$view_memory->text($engine->get_mem_dump());
+	$view_memory->draw();
+
 	if ( $state ) {
 		$cui->status(sprintf("PORT %s %s is ON", uc($port), $line));
 		#$engine->{mem}->{$$}
@@ -379,10 +383,6 @@ sub checkbox_worker {
 	else {
 		$cui->status(sprintf("PORT %s %s is OFF", uc($port), $line));
 	}
-
-	#update memory view
-	$view_memory->text($engine->get_mem_dump());
-	$view_memory->draw();
 
 	return;
 }
