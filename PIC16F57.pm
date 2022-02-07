@@ -78,8 +78,8 @@ my $MC = {
 			0x003 => { name => "SLEEP",
 				ex => sub {
 					my $self = shift;
-					$self->{mem}->{$STATUS} |= (1<<5); #set #TO
-					$self->{mem}->{$STATUS} &= ~(1<<4); #reset #PD
+					$self->{mem}->{$STATUS} |= (1<<4); #set #TO
+					$self->{mem}->{$STATUS} &= ~(1<<3); #reset #PD
 					#TODO reset WDT counter
 					#TODO reset WDT prescaller
 					return;
@@ -88,7 +88,7 @@ my $MC = {
 			0x004 => { name => "CLRWDT",
 				ex => sub {
 					my $self = shift;
-					$self->{mem}->{$STATUS} |= ((1<<4)|(1<<5)); #set #PD #TO
+					$self->{mem}->{$STATUS} |= ((1<<3)|(1<<4)); #set #PD #TO
 					#TODO reset WDT counter
 					#TODO reset WDT prescaller
 					return;
