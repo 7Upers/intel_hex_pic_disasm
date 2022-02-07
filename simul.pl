@@ -174,7 +174,7 @@ my $programm_counter = 0;
 
 
 #prepare window
-my $cui = new Curses::UI( -color_support => 1 );
+my $cui = new Curses::UI( -color_support => 1, -mouse_support => 1 );
 
 my @menu = (
 	{ -label => 'File',
@@ -234,16 +234,27 @@ my $status = $cui->add(
 	-border => 1,
 	-x => 80,
 	-y => 1,
-	-height => 1,
+	-height => 3,
 	-bfg  => 'green',
 	-title => "CPU status",
+	-tfg => 'black',
+);
+
+my $win_ports = $cui->add(
+	'porta', 'Window',
+	-border => 1,
+	-x => 80,
+	-y => 4,
+	-height => 5,
+	-bfg  => 'green',
+	-title => "PORTS",
 	-tfg => 'black',
 );
 
 my $memory = $cui->add(
 	'memory', 'Window',
 	-border => 1,
-	-y => 4,
+	-y => 9,
 	-x => 80,
 	-bfg  => 'blue',
 	-title => "Memory map",
@@ -256,6 +267,9 @@ my $view_programm = $programm->add("view_programm", "TextViewer",
 my $view_cpu = $status->add("view_cpu", "TextViewer",
 	-text => $engine->get_cpu_state());
 
+make_set_view_port('A', {heigh_line => 3});
+make_set_view_port('B', {v_pos => 1});
+make_set_view_port('C', {v_pos => 2});
 
 my $view_memory = $memory->add("view_memory", "TextViewer",
 	-text => $engine->get_mem_dump());
@@ -332,7 +346,7 @@ sub get_op_disasm {
 
 sub cpu_reset {
 	$programm_counter = 0;
-	
+
 	$engine->reset_cpu();
 
 	$view_programm->text(get_ops_part($programm_counter));
@@ -347,6 +361,60 @@ sub cpu_reset {
 	$view_memory->draw();
 
 	return;
+}
+
+#checkboxes
+my %lines_hash = {};
+
+sub checkbox_worker {
+	my $obj = shift;
+	my $port = $lines_hash{$obj}->{port};
+	my $line = $lines_hash{$obj}->{line};
+	my $state = $obj->get();
+
+	if ( $state ) {
+		$cui->status(sprintf("PORT %s %s is ON", uc($port), $line));
+		#$engine->{mem}->{$$}
+	}
+	else {
+		$cui->status(sprintf("PORT %s %s is OFF", uc($port), $line));
+	}
+
+	#update memory view
+	$view_memory->text($engine->get_mem_dump());
+	$view_memory->draw();
+
+	return;
+}
+
+sub make_set_view_port {
+	my $port_letter = shift||'X';
+	my $cfg = shift;
+	my $vertical_pos = $cfg->{v_pos}||0;
+	my $heigh_line = $cfg->{heigh_line}||7;
+	my $low_line = $cfg->{low_line}||0;
+
+	my $i = $heigh_line;
+	while ($i >= $low_line) {
+		my $cb = $win_ports->add("view_port".lc($port_letter).$i, 'Checkbox',
+			-label => 'R'.uc($port_letter).$i,
+			-x => (7 - $i) * 8,
+			-y => $vertical_pos,
+			-onchange => \&checkbox_worker,
+			);
+		$lines_hash{$cb} = { port => $port_letter, line => $i};
+		$i--;
+	}
+}
+
+sub to_log {
+	my $message = shift;
+	my $time = localtime();
+	my $path = '/tmp/simul.dbg';
+
+	open(STAND_LOG,">>$path");
+	printf(STAND_LOG "%s\n", $message);
+	close(STAND_LOG);
 }
 
 exit 0;
